@@ -37,6 +37,10 @@ export const ReasonPickerPage: React.FC<ReasonPickerPageProps> = ({
       setError('Please enter a category name.');
       return;
     }
+    if (categories.some((category) => category.name.trim().toLowerCase() === trimmed.toLowerCase())) {
+      setError('A category with this name already exists.');
+      return;
+    }
     const chosen = CUSTOM_ICON_CHOICES[selectedIconIndex] || CUSTOM_ICON_CHOICES[0];
     const created = onAddCustomCategory(trimmed, type, chosen.name, chosen.color);
     setShowNewModal(false);
