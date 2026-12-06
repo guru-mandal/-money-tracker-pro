@@ -2,6 +2,7 @@ package com.mandal.moneytracker;
 
 import android.content.SharedPreferences;
 import android.os.Build;
+import android.util.Base64;
 
 import androidx.biometric.BiometricPrompt;
 import androidx.security.crypto.EncryptedSharedPreferences;
@@ -20,12 +21,6 @@ import java.util.Locale;
 import java.util.concurrent.Executor;
 
 import javax.crypto.SecretKeyFactory;
-import javax.crypto.Cipher;
-import javax.crypto.KeyGenerator;
-import javax.crypto.SecretKey;
-import javax.crypto.spec.GCMParameterSpec;
-import android.security.keystore.KeyGenParameterSpec;
-import android.security.keystore.KeyProperties;
 import javax.crypto.spec.PBEKeySpec;
 
 @CapacitorPlugin(name = "AppLock")
@@ -240,9 +235,9 @@ public class AppLockPlugin extends Plugin {
             try {
                 JSObject out = new JSObject();
                 out.put("ciphertext", FinanceDataCrypto.encrypt(plaintext));
-                call.resolve(out);
+                getActivity().runOnUiThread(() -> call.resolve(out));
             } catch (Exception e) {
-                call.reject("Could not encrypt finance data with Android Keystore.", e);
+                getActivity().runOnUiThread(() -> call.reject("Could not encrypt finance data with Android Keystore.", e));
             }
         }, "finance-encrypt").start();
     }
@@ -254,9 +249,9 @@ public class AppLockPlugin extends Plugin {
             try {
                 JSObject out = new JSObject();
                 out.put("plaintext", FinanceDataCrypto.decrypt(ciphertext));
-                call.resolve(out);
+                getActivity().runOnUiThread(() -> call.resolve(out));
             } catch (Exception e) {
-                call.reject("Could not decrypt finance data. The secure key may be unavailable or the data may be damaged.", e);
+                getActivity().runOnUiThread(() -> call.reject("Could not decrypt finance data. The secure key may be unavailable or the data may be damaged.", e));
             }
         }, "finance-decrypt").start();
     }
