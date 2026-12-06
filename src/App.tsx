@@ -229,6 +229,9 @@ function FinanceApp() {
           <MoreView
             accountBalances={store.accountBalances}
             transactionCount={store.transactions.length}
+            customCategories={store.customCategories}
+            onUpdateCustomCategory={store.updateCustomCategory}
+            onDeleteCustomCategory={store.deleteCustomCategory}
             loanCount={store.loans.length}
             masked={store.privacyMasked}
             onExportJson={store.exportBackupJson}
