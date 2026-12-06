@@ -1,0 +1,184 @@
+package com.mandal.moneytracker;
+
+import android.content.Context;
+import android.content.SharedPreferences;
+import android.os.Build;
+import android.util.Base64;
+
+import androidx.biometric.BiometricPrompt;
+import androidx.core.content.ContextCompat;
+
+import com.getcapacitor.JSObject;
+import com.getcapacitor.Plugin;
+import com.getcapacitor.PluginCall;
+import com.getcapacitor.PluginMethod;
+import com.getcapacitor.annotation.CapacitorPlugin;
+
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.SecureRandom;
+import java.util.Locale;
+import java.util.concurrent.Executor;
+
+import javax.crypto.SecretKeyFactory;
+import javax.crypto.spec.PBEKeySpec;
+
+@CapacitorPlugin(name = "AppLock")
+public class AppLockPlugin extends Plugin {
+    private static final String PREFS = "money_tracker_app_lock";
+    private static final int ITERATIONS = 160000;
+    private static final int SALT_BYTES = 16;
+    private SharedPreferences prefs;
+
+    private SharedPreferences prefs() {
+        if (prefs == null) prefs = getContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        return prefs;
+    }
+
+    private String hash(String value, String saltValue) throws Exception {
+        byte[] salt = Base64.decode(saltValue, Base64.NO_WRAP);
+        PBEKeySpec spec = new PBEKeySpec(value.toCharArray(), salt, ITERATIONS, 256);
+        byte[] result = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(spec).getEncoded();
+        spec.clearPassword();
+        return Base64.encodeToString(result, Base64.NO_WRAP);
+    }
+
+    private String newSalt() {
+        byte[] salt = new byte[SALT_BYTES];
+        new SecureRandom().nextBytes(salt);
+        return Base64.encodeToString(salt, Base64.NO_WRAP);
+    }
+
+    private boolean matches(String value, String salt, String expected) throws Exception {
+        if (salt == null || expected == null) return false;
+        byte[] actual = Base64.decode(hash(value, salt), Base64.NO_WRAP);
+        byte[] wanted = Base64.decode(expected, Base64.NO_WRAP);
+        return MessageDigest.isEqual(actual, wanted);
+    }
+
+    private boolean isValidPin(String pin) {
+        return pin != null && pin.matches("[0-9]{6}");
+    }
+
+    private long remainingLockoutMs() {
+        long until = prefs().getLong("lockout_until", 0L);
+        return Math.max(0L, until - System.currentTimeMillis());
+    }
+
+    private void recordFailure() {
+        int failures = prefs().getInt("failed_attempts", 0) + 1;
+        SharedPreferences.Editor edit = prefs().edit().putInt("failed_attempts", failures);
+        if (failures >= 5) {
+            long lockMs = Math.min(5 * 60 * 1000L, 30 * 1000L * (1L << Math.min(4, failures - 5)));
+            edit.putLong("lockout_until", System.currentTimeMillis() + lockMs);
+        }
+        edit.apply();
+    }
+
+    private void clearFailures() {
+        prefs().edit().putInt("failed_attempts", 0).putLong("lockout_until", 0L).apply();
+    }
+
+    @PluginMethod
+    public void getLockStatus(PluginCall call) {
+        JSObject result = new JSObject();
+        result.put("hasPin", prefs().contains("pin_hash"));
+        result.put("question", prefs().getString("recovery_question", ""));
+        call.resolve(result);
+    }
+
+    @PluginMethod
+    public void setupPin(PluginCall call) {
+        String pin = call.getString("pin");
+        String recoveryKey = call.getString("recoveryKey");
+        String question = call.getString("question");
+        String answer = call.getString("answer");
+        if (!isValidPin(pin) || recoveryKey == null || recoveryKey.length() < 12 ||
+            question == null || question.trim().isEmpty() || answer == null || answer.trim().length() < 2) {
+            call.reject("PIN, recovery key, security question and answer are required.");
+            return;
+        }
+        try {
+            String pinSalt = newSalt();
+            String keySalt = newSalt();
+            String answerSalt = newSalt();
+            prefs().edit()
+                .putString("pin_salt", pinSalt).putString("pin_hash", hash(pin, pinSalt))
+                .putString("key_salt", keySalt).putString("key_hash", hash(recoveryKey.replaceAll("[^A-Za-z0-9]", "").toUpperCase(Locale.ROOT), keySalt))
+                .putString("answer_salt", answerSalt).putString("answer_hash", hash(answer.trim().toLowerCase(Locale.ROOT), answerSalt))
+                .putString("recovery_question", question.trim())
+                .putInt("failed_attempts", 0).putLong("lockout_until", 0L).commit();
+            call.resolve();
+        } catch (Exception e) {
+            call.reject("Could not securely save the PIN.", e);
+        }
+    }
+
+    @PluginMethod
+    public void verifyPin(PluginCall call) {
+        String pin = call.getString("pin");
+        if (!isValidPin(pin)) { call.reject("Enter a 6-digit PIN."); return; }
+        long wait = remainingLockoutMs();
+        if (wait > 0) {
+            JSObject out = new JSObject(); out.put("ok", false); out.put("lockedForMs", wait); call.resolve(out); return;
+        }
+        try {
+            boolean ok = matches(pin, prefs().getString("pin_salt", null), prefs().getString("pin_hash", null));
+            if (ok) clearFailures(); else recordFailure();
+            JSObject out = new JSObject(); out.put("ok", ok); out.put("lockedForMs", remainingLockoutMs()); call.resolve(out);
+        } catch (Exception e) { call.reject("PIN verification failed.", e); }
+    }
+
+    @PluginMethod
+    public void verifyRecovery(PluginCall call) {
+        String key = call.getString("recoveryKey", "");
+        String answer = call.getString("answer", "");
+        long wait = remainingLockoutMs();
+        if (wait > 0) { JSObject out = new JSObject(); out.put("ok", false); out.put("lockedForMs", wait); call.resolve(out); return; }
+        try {
+            boolean keyOk = !key.isEmpty() && matches(key.replaceAll("[^A-Za-z0-9]", "").toUpperCase(Locale.ROOT),
+                prefs().getString("key_salt", null), prefs().getString("key_hash", null));
+            boolean answerOk = !answer.trim().isEmpty() && matches(answer.trim().toLowerCase(Locale.ROOT),
+                prefs().getString("answer_salt", null), prefs().getString("answer_hash", null));
+            boolean ok = keyOk || answerOk;
+            if (ok) clearFailures(); else recordFailure();
+            JSObject out = new JSObject(); out.put("ok", ok); out.put("lockedForMs", remainingLockoutMs()); call.resolve(out);
+        } catch (Exception e) { call.reject("Recovery verification failed.", e); }
+    }
+
+    @PluginMethod
+    public void resetPin(PluginCall call) {
+        String pin = call.getString("pin");
+        if (!isValidPin(pin)) { call.reject("Enter a 6-digit PIN."); return; }
+        try {
+            String salt = newSalt();
+            prefs().edit().putString("pin_salt", salt).putString("pin_hash", hash(pin, salt))
+                .putInt("failed_attempts", 0).putLong("lockout_until", 0L).commit();
+            call.resolve();
+        } catch (Exception e) { call.reject("Could not reset PIN.", e); }
+    }
+
+    @PluginMethod
+    public void authenticateBiometric(PluginCall call) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) { call.reject("Device authentication is not supported."); return; }
+        Executor executor = ContextCompat.getMainExecutor(getContext());
+        BiometricPrompt prompt = new BiometricPrompt(getActivity(), executor, new BiometricPrompt.AuthenticationCallback() {
+            @Override public void onAuthenticationSucceeded(BiometricPrompt.AuthenticationResult result) {
+                JSObject out = new JSObject(); out.put("ok", true); call.resolve(out);
+            }
+            @Override public void onAuthenticationError(int code, CharSequence message) {
+                call.reject(message == null ? "Authentication cancelled." : message.toString());
+            }
+            @Override public void onAuthenticationFailed() {
+                // Keep the native prompt active so another fingerprint can be tried.
+            }
+        });
+        BiometricPrompt.PromptInfo info = new BiometricPrompt.PromptInfo.Builder()
+            .setTitle("Unlock Money Tracker")
+            .setSubtitle("Verify with fingerprint or your device screen lock")
+            .setAllowedAuthenticators(BiometricPrompt.Authenticators.BIOMETRIC_STRONG |
+                BiometricPrompt.Authenticators.DEVICE_CREDENTIAL)
+            .build();
+        prompt.authenticate(info);
+    }
+}
