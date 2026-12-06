@@ -5,6 +5,7 @@ import android.os.Build;
 import android.util.Base64;
 
 import androidx.biometric.BiometricPrompt;
+import androidx.biometric.BiometricManager;
 import androidx.security.crypto.EncryptedSharedPreferences;
 import androidx.security.crypto.MasterKey;
 import androidx.core.content.ContextCompat;
@@ -190,8 +191,8 @@ public class AppLockPlugin extends Plugin {
         BiometricPrompt.PromptInfo info = new BiometricPrompt.PromptInfo.Builder()
             .setTitle("Unlock Money Tracker")
             .setSubtitle("Verify with fingerprint or your device screen lock")
-            .setAllowedAuthenticators(BiometricPrompt.Authenticators.BIOMETRIC_STRONG |
-                BiometricPrompt.Authenticators.DEVICE_CREDENTIAL)
+            .setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_STRONG |
+                BiometricManager.Authenticators.DEVICE_CREDENTIAL)
             .build();
         prompt.authenticate(info);
     }
