@@ -24,6 +24,7 @@ import {
 } from '../utils/format';
 
 const STORAGE_KEY = 'money_tracker_v1_data';
+const PREVIOUS_STORAGE_KEY = 'money_tracker_v1_data_previous';
 
 interface PersistedState {
   transactions: Transaction[];
@@ -93,9 +94,14 @@ export function useFinanceStore() {
 
   useEffect(() => {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      const nextSnapshot = JSON.stringify(state);
+      const previousSnapshot = localStorage.getItem(STORAGE_KEY);
+      if (previousSnapshot && previousSnapshot !== nextSnapshot) {
+        localStorage.setItem(PREVIOUS_STORAGE_KEY, previousSnapshot);
+      }
+      localStorage.setItem(STORAGE_KEY, nextSnapshot);
     } catch {
-      // Ignore storage quota errors
+      // Keep the in-memory session usable if device storage is full or unavailable.
     }
   }, [state]);
 
