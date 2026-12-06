@@ -14,12 +14,14 @@ import {
   WALLET_OPTIONS,
 } from '../types/finance';
 import { AddTransactionInput } from '../store/useFinanceStore';
+import { Transaction } from '../types/finance';
 import { formatDisplayDate, getTodayISO } from '../utils/format';
 import { renderCategoryIcon } from '../utils/icons';
 import { ReasonPickerPage } from './ReasonPickerPage';
 
 interface AddTransactionPageProps {
   initialType: 'expense' | 'income';
+  initialTransaction?: Transaction | null;
   expenseCategories: CategoryItem[];
   incomeCategories: CategoryItem[];
   pendingEmiContext?: PendingEmiPaymentContext | null;
@@ -37,6 +39,7 @@ interface AddTransactionPageProps {
 
 export const AddTransactionPage: React.FC<AddTransactionPageProps> = ({
   initialType,
+  initialTransaction,
   expenseCategories,
   incomeCategories,
   pendingEmiContext,
@@ -47,35 +50,36 @@ export const AddTransactionPage: React.FC<AddTransactionPageProps> = ({
   onBack,
 }) => {
   const [txType, setTxType] = useState<'expense' | 'income'>(
-    pendingEmiContext ? 'expense' : initialType,
+    pendingEmiContext ? 'expense' : initialTransaction?.type === 'income' ? 'income' : initialTransaction?.type === 'expense' ? 'expense' : initialType,
   );
   const [amount, setAmount] = useState<string>(
-    pendingEmiContext ? String(pendingEmiContext.amount) : '',
+    pendingEmiContext ? String(pendingEmiContext.amount) : initialTransaction ? String(initialTransaction.amount) : '',
   );
-  const [date, setDate] = useState<string>(getTodayISO());
+  const [date, setDate] = useState<string>(initialTransaction?.date || getTodayISO());
   const [notes, setNotes] = useState<string>(
     pendingEmiContext
       ? `${pendingEmiContext.loanName} • EMI #${pendingEmiContext.installmentIndex}/${pendingEmiContext.totalInstallments}`
-      : '',
+      : initialTransaction?.notes || '',
   );
 
   const activeCategories = txType === 'expense' ? expenseCategories : incomeCategories;
 
   const [selectedCategoryId, setSelectedCategoryId] = useState<string>(() => {
     if (pendingEmiContext) return 'exp_loan_emi';
-    return initialType === 'expense' ? expenseCategories[0]?.id || '' : incomeCategories[0]?.id || '';
+    if (initialTransaction) return initialTransaction.categoryId;
+    return initialType === 'expense' ? '' : incomeCategories[0]?.id || '';
   });
 
   // Expense Payment Fields
-  const [expenseMethod, setExpenseMethod] = useState<ExpensePaymentMethod | ''>('');
-  const [upiApp, setUpiApp] = useState<string>('');
-  const [expenseBank, setExpenseBank] = useState<string>('');
-  const [walletName, setWalletName] = useState<string>('');
-  const [creditCardName, setCreditCardName] = useState<string>('');
+  const [expenseMethod, setExpenseMethod] = useState<ExpensePaymentMethod | ''>((initialTransaction?.paymentMethod as ExpensePaymentMethod) || '');
+  const [upiApp, setUpiApp] = useState<string>(initialTransaction?.upiApp || '');
+  const [expenseBank, setExpenseBank] = useState<string>(initialTransaction?.bankAccount || '');
+  const [walletName, setWalletName] = useState<string>(initialTransaction?.walletName || '');
+  const [creditCardName, setCreditCardName] = useState<string>(initialTransaction?.creditCardName || '');
 
   // Income Received Fields
-  const [incomeMethod, setIncomeMethod] = useState<ReceivedMethod | ''>('');
-  const [incomeBank, setIncomeBank] = useState<string>('');
+  const [incomeMethod, setIncomeMethod] = useState<ReceivedMethod | ''>((initialTransaction?.paymentMethod as ReceivedMethod) || '');
+  const [incomeBank, setIncomeBank] = useState<string>(initialTransaction?.bankAccount || '');
 
   const [error, setError] = useState<string>('');
 
@@ -94,12 +98,11 @@ export const AddTransactionPage: React.FC<AddTransactionPageProps> = ({
     if (pendingEmiContext && nextType === 'income') return;
     setTxType(nextType);
     const list = nextType === 'expense' ? expenseCategories : incomeCategories;
-    setSelectedCategoryId(list[0]?.id || '');
+    setSelectedCategoryId(nextType === 'expense' ? '' : list[0]?.id || '');
     setError('');
   };
 
-  const activeCategory =
-    activeCategories.find((c) => c.id === selectedCategoryId) || activeCategories[0];
+  const activeCategory = activeCategories.find((c) => c.id === selectedCategoryId);
 
   const handleSubmit = (e?: React.FormEvent) => {
     if (e) e.preventDefault();
@@ -182,7 +185,7 @@ export const AddTransactionPage: React.FC<AddTransactionPageProps> = ({
         </button>
 
         <h1 className="text-base font-bold text-white">
-          {txType === 'expense' ? 'Add Expense' : 'Add Income'}
+          {initialTransaction ? 'Edit Transaction' : txType === 'expense' ? 'Add Expense' : 'Add Income'}
         </h1>
 
         <button
@@ -191,7 +194,7 @@ export const AddTransactionPage: React.FC<AddTransactionPageProps> = ({
           className="min-h-[38px] px-4 rounded-xl bg-emerald-400 text-[#0b110e] text-xs font-bold flex items-center gap-1.5 active:scale-95 transition-transform"
         >
           <Check className="w-4 h-4 stroke-[2.5]" />
-          Save
+          {initialTransaction ? 'Update' : 'Save'}
         </button>
       </header>
 
