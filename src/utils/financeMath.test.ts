@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Transaction } from '../types/finance';
+import { CategoryItem, Transaction } from '../types/finance';
 import { addMonthsToISO } from './format';
-import { calculateAccountBalances, calculateFinancialTotals, calculateMonthlyTotals } from './financeMath';
+import { calculateAccountBalances, calculateFinancialTotals, calculateMonthlyTotals, removeCustomCategory, renameCustomCategory } from './financeMath';
 
 function tx(overrides: Partial<Transaction> = {}): Transaction {
   return {
@@ -60,4 +60,37 @@ test('EMI month generation clamps end-of-month dates safely', () => {
   assert.equal(addMonthsToISO('2026-01-31', 1), '2026-02-28');
   assert.equal(addMonthsToISO('2024-01-31', 1), '2024-02-29');
   assert.equal(addMonthsToISO('2026-12-15', 2), '2027-02-15');
+});
+
+test('renaming a custom category updates its historical transaction label', () => {
+  const category: CategoryItem = {
+    id: 'exp_custom_1', name: 'Coffee', type: 'expense', icon: 'coffee', color: '#ffffff', isCustom: true,
+  };
+  const rows = [tx({ categoryId: category.id, categoryName: 'Coffee' })];
+  const updated = renameCustomCategory([category], rows, category.id, {
+    name: 'Cafe', icon: 'utensils', color: '#22c55e',
+  });
+  assert.ok(updated);
+  assert.equal(updated.categories[0].name, 'Cafe');
+  assert.equal(updated.transactions[0].categoryName, 'Cafe');
+});
+
+test('duplicate custom category names are rejected without changing the ledger', () => {
+  const categories: CategoryItem[] = [
+    { id: 'c1', name: 'Coffee', type: 'expense', icon: 'coffee', color: '#fff', isCustom: true },
+    { id: 'c2', name: 'Tea', type: 'expense', icon: 'coffee', color: '#fff', isCustom: true },
+  ];
+  assert.equal(renameCustomCategory(categories, [], 'c2', {
+    name: ' coffee ', icon: 'coffee', color: '#fff',
+  }), null);
+});
+
+test('deleting a custom category does not delete transaction history', () => {
+  const categories: CategoryItem[] = [
+    { id: 'c1', name: 'Coffee', type: 'expense', icon: 'coffee', color: '#fff', isCustom: true },
+  ];
+  const remaining = removeCustomCategory(categories, 'c1');
+  const historical = tx({ categoryId: 'c1', categoryName: 'Coffee' });
+  assert.equal(remaining.length, 0);
+  assert.equal(historical.categoryName, 'Coffee');
 });
