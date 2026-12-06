@@ -69,7 +69,7 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
     for (const tx of filtered) {
       if (tx.type === 'income' || tx.type === 'loan_received') {
         c += tx.amount;
-      } else {
+      } else if (tx.categoryId !== 'exp_credit_card_bill') {
         d += tx.amount;
       }
     }
