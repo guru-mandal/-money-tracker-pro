@@ -1,10 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { decryptFinanceData, encryptFinanceData, isNativeFinanceStorage } from '../utils/capacitorBridge';
+import { calculateAccountBalances, calculateFinancialTotals, calculateMonthlyTotals } from '../utils/financeMath';
 import {
-  BANK_ACCOUNTS,
   CategoryIconName,
   CategoryItem,
-  CREDIT_CARDS,
   DEFAULT_EXPENSE_CATEGORIES,
   DEFAULT_INCOME_CATEGORIES,
   ExpensePaymentMethod,
@@ -14,7 +13,6 @@ import {
   MoneyTrackerBackup,
   ReceivedMethod,
   Transaction,
-  WALLET_OPTIONS,
 } from '../types/finance';
 import {
   addMonthsToISO,
@@ -629,91 +627,20 @@ export function useFinanceStore() {
   }, []);
 
   // Financial aggregates
-  const { allTimeIncome, totalBalance, currentMonthNet } = useMemo(() => {
-    const currentMonth = getCurrentMonthKey();
-    let incomeSum = 0;
-    let totalCredits = 0;
-    let totalDebits = 0;
-    let monthCredits = 0;
-    let monthDebits = 0;
-
-    for (const tx of state.transactions) {
-      const isCredit = tx.type === 'income' || tx.type === 'loan_received';
-      if (tx.type === 'income') {
-        incomeSum += tx.amount;
-      }
-      if (isCredit) {
-        totalCredits += tx.amount;
-        if (getMonthKeyFromISO(tx.date) === currentMonth) {
-          monthCredits += tx.amount;
-        }
-      } else if (tx.categoryId !== 'exp_credit_card_bill') {
-        // Paying a card bill is a transfer against an existing card liability, not a second expense.
-        totalDebits += tx.amount;
-        if (getMonthKeyFromISO(tx.date) === currentMonth) {
-          monthDebits += tx.amount;
-        }
-      }
-    }
-
-    return {
-      allTimeIncome: incomeSum,
-      totalBalance: totalCredits - totalDebits,
-      currentMonthNet: monthCredits - monthDebits,
-    };
-  }, [state.transactions]);
-
-  const getMonthlyOverview = useCallback(
-    (monthKey: string) => {
-      let credit = 0;
-      let debit = 0;
-      for (const tx of state.transactions) {
-        if (getMonthKeyFromISO(tx.date) !== monthKey) continue;
-        if (tx.type === 'income' || tx.type === 'loan_received') {
-          credit += tx.amount;
-        } else if (tx.categoryId !== 'exp_credit_card_bill') {
-          debit += tx.amount;
-        }
-      }
-      return { credit, debit };
-    },
+  const { allTimeIncome, totalBalance, currentMonthNet } = useMemo(
+    () => calculateFinancialTotals(state.transactions, getCurrentMonthKey()),
     [state.transactions],
   );
 
-  const accountBalances = useMemo(() => {
-    const banks: Record<string, number> = {};
-    for (const b of BANK_ACCOUNTS) banks[b] = 0;
+  const getMonthlyOverview = useCallback(
+    (monthKey: string) => calculateMonthlyTotals(state.transactions, monthKey),
+    [state.transactions],
+  );
 
-    const wallets: Record<string, number> = {};
-    for (const w of WALLET_OPTIONS) wallets[w] = 0;
-
-    const creditCards: Record<string, number> = {};
-    for (const c of CREDIT_CARDS) creditCards[c] = 0;
-
-    let cashBalance = 0;
-
-    for (const tx of state.transactions) {
-      const isCredit = tx.type === 'income' || tx.type === 'loan_received';
-      if (tx.categoryId === 'exp_credit_card_bill' && tx.creditCardName) {
-        // A bill payment reduces the selected card's outstanding spend and debits its funding source.
-        creditCards[tx.creditCardName] = (creditCards[tx.creditCardName] || 0) - tx.amount;
-        if (tx.paymentMethod === 'Cash') cashBalance -= tx.amount;
-        else if (tx.paymentMethod === 'Wallet' && tx.walletName) wallets[tx.walletName] = (wallets[tx.walletName] || 0) - tx.amount;
-        else if (tx.bankAccount) banks[tx.bankAccount] = (banks[tx.bankAccount] || 0) - tx.amount;
-      } else if (tx.paymentMethod === 'Cash') {
-        cashBalance += isCredit ? tx.amount : -tx.amount;
-      } else if (tx.paymentMethod === 'Wallet' && tx.walletName) {
-        wallets[tx.walletName] = (wallets[tx.walletName] || 0) + (isCredit ? tx.amount : -tx.amount);
-      } else if (tx.paymentMethod === 'Credit Card' && tx.creditCardName) {
-        // Card purchases increase the outstanding amount.
-        creditCards[tx.creditCardName] = (creditCards[tx.creditCardName] || 0) + tx.amount;
-      } else if (tx.bankAccount) {
-        banks[tx.bankAccount] = (banks[tx.bankAccount] || 0) + (isCredit ? tx.amount : -tx.amount);
-      }
-    }
-
-    return { banks, wallets, creditCards, cashBalance };
-  }, [state.transactions]);
+  const accountBalances = useMemo(
+    () => calculateAccountBalances(state.transactions),
+    [state.transactions],
+  );
 
   const sortedTransactions = useMemo(
     () =>
