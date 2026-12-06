@@ -1,9 +1,7 @@
 package com.mandal.moneytracker;
 
-import android.content.Context;
 import android.content.SharedPreferences;
 import android.os.Build;
-import android.util.Base64;
 
 import androidx.biometric.BiometricPrompt;
 import androidx.security.crypto.EncryptedSharedPreferences;
@@ -16,10 +14,7 @@ import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
 
-import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
-import java.security.KeyStore;
-import java.nio.ByteBuffer;
 import java.security.SecureRandom;
 import java.util.Locale;
 import java.util.concurrent.Executor;
@@ -241,25 +236,29 @@ public class AppLockPlugin extends Plugin {
     public void encryptFinanceData(PluginCall call) {
         String plaintext = call.getString("plaintext");
         if (plaintext == null) { call.reject("Finance data is missing."); return; }
-        try {
-            JSObject out = new JSObject();
-            out.put("ciphertext", FinanceDataCrypto.encrypt(plaintext));
-            call.resolve(out);
-        } catch (Exception e) {
-            call.reject("Could not encrypt finance data with Android Keystore.", e);
-        }
+        new Thread(() -> {
+            try {
+                JSObject out = new JSObject();
+                out.put("ciphertext", FinanceDataCrypto.encrypt(plaintext));
+                call.resolve(out);
+            } catch (Exception e) {
+                call.reject("Could not encrypt finance data with Android Keystore.", e);
+            }
+        }, "finance-encrypt").start();
     }
 
     @PluginMethod
     public void decryptFinanceData(PluginCall call) {
         String ciphertext = call.getString("ciphertext");
-        try {
-            JSObject out = new JSObject();
-            out.put("plaintext", FinanceDataCrypto.decrypt(ciphertext));
-            call.resolve(out);
-        } catch (Exception e) {
-            call.reject("Could not decrypt finance data. The secure key may be unavailable or the data may be damaged.", e);
-        }
+        new Thread(() -> {
+            try {
+                JSObject out = new JSObject();
+                out.put("plaintext", FinanceDataCrypto.decrypt(ciphertext));
+                call.resolve(out);
+            } catch (Exception e) {
+                call.reject("Could not decrypt finance data. The secure key may be unavailable or the data may be damaged.", e);
+            }
+        }, "finance-decrypt").start();
     }
 
 }
