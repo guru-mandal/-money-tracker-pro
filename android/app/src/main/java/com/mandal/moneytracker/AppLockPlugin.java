@@ -33,7 +33,17 @@ public class AppLockPlugin extends Plugin {
     private SharedPreferences prefs;
 
     private SharedPreferences prefs() {
-        if (prefs == null) {\n            try {\n                MasterKey masterKey = new MasterKey.Builder(getContext())\n                    .setKeyScheme(MasterKey.KeyScheme.AES256_GCM).build();\n                prefs = EncryptedSharedPreferences.create(getContext(), PREFS, masterKey,\n                    EncryptedSharedPreferences.PrefKeyEncryptionScheme.AES256_SIV,\n                    EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM);\n            } catch (Exception e) {\n                throw new IllegalStateException("Secure app-lock storage is unavailable.", e);\n            }\n        }
+        if (prefs == null) {
+            try {
+                MasterKey masterKey = new MasterKey.Builder(getContext())
+                    .setKeyScheme(MasterKey.KeyScheme.AES256_GCM).build();
+                prefs = EncryptedSharedPreferences.create(getContext(), PREFS, masterKey,
+                    EncryptedSharedPreferences.PrefKeyEncryptionScheme.AES256_SIV,
+                    EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM);
+            } catch (Exception e) {
+                throw new IllegalStateException("Secure app-lock storage is unavailable.", e);
+            }
+        }
         return prefs;
     }
 
