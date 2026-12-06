@@ -101,6 +101,8 @@ export async function exportJsonBackupNativeOrWeb(
 }
 
 interface AppLockSecureStorage {
+  encryptFinanceData(options: { plaintext: string }): Promise<{ ciphertext: string }>;
+  decryptFinanceData(options: { ciphertext: string }): Promise<{ plaintext: string }>;
   getSecureValue(options: { key: string }): Promise<{ value: string }>;
   setSecureValue(options: { key: string; value: string }): Promise<void>;
   removeSecureValue(options: { key: string }): Promise<void>;
@@ -130,4 +132,18 @@ export async function removeBackupSecureValue(key: string): Promise<void> {
     return;
   }
   localStorage.removeItem(`money_tracker_${key}`);
+}
+
+export function isNativeFinanceStorage(): boolean {
+  return Capacitor.isNativePlatform();
+}
+
+export async function encryptFinanceData(plaintext: string): Promise<string> {
+  const result = await AppLockSecure.encryptFinanceData({ plaintext });
+  return result.ciphertext;
+}
+
+export async function decryptFinanceData(ciphertext: string): Promise<string> {
+  const result = await AppLockSecure.decryptFinanceData({ ciphertext });
+  return result.plaintext;
 }
