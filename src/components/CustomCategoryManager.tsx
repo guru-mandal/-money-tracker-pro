@@ -47,7 +47,7 @@ export const CustomCategoryManager: React.FC<Props> = ({ categories, onUpdate, o
       {categories.length === 0 ? (
         <p className="rounded-xl bg-white/[0.04] p-3 text-xs text-slate-400">No custom categories yet.</p>
       ) : categories.map((category) => (
-        <div key={category.id} className="flex items-center gap-2 rounded-xl border border-white/[0.07] bg-[#0b110e] p-2.5">
+        <div key={category.id} className="flex flex-wrap items-center gap-2 rounded-xl border border-white/[0.07] bg-[#0b110e] p-2.5">
           <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full" style={{ color: category.color, backgroundColor: category.color + '20' }}>
             {renderCategoryIcon(category.icon, 'w-4 h-4')}
           </span>
