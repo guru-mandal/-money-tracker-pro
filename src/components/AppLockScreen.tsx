@@ -56,7 +56,10 @@ export function AppLockScreen({ onUnlock }: AppLockScreenProps) {
 
   useEffect(() => {
     if (!keypadLockedUntil) return;
-    const id = window.setInterval(() => setTick((v) => v + 1), 500);
+    const id = window.setInterval(() => {
+      if (Date.now() >= keypadLockedUntil) setKeypadLockedUntil(0);
+      setTick((v) => v + 1);
+    }, 500);
     return () => window.clearInterval(id);
   }, [keypadLockedUntil]);
 
