@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { decryptFinanceData, encryptFinanceData, isNativeFinanceStorage } from '../utils/capacitorBridge';
-import { calculateAccountBalances, calculateFinancialTotals, calculateMonthlyTotals } from '../utils/financeMath';
+import { calculateAccountBalances, calculateFinancialTotals, calculateMonthlyTotals, removeCustomCategory, renameCustomCategory } from '../utils/financeMath';
 import {
   CategoryIconName,
   CategoryItem,
@@ -242,24 +242,16 @@ export function useFinanceStore() {
     const name = updates.name.trim();
     if (!name) return;
     setState((prev) => {
-      const target = prev.customCategories.find((category) => category.id === categoryId);
-      if (!target || prev.customCategories.some((category) =>
-        category.id !== categoryId && category.type === target.type &&
-        category.name.trim().toLowerCase() === name.toLowerCase())) return prev;
-      return {
-        ...prev,
-        customCategories: prev.customCategories.map((category) =>
-          category.id === categoryId ? { ...category, name, icon: updates.icon, color: updates.color } : category),
-        transactions: prev.transactions.map((tx) =>
-          tx.categoryId === categoryId ? { ...tx, categoryName: name } : tx),
-      };
+      const updated = renameCustomCategory(prev.customCategories, prev.transactions, categoryId, { ...updates, name });
+      if (!updated) return prev;
+      return { ...prev, customCategories: updated.categories, transactions: updated.transactions };
     });
   }, []);
 
   const deleteCustomCategory = useCallback((categoryId: string) => {
     setState((prev) => ({
       ...prev,
-      customCategories: prev.customCategories.filter((category) => category.id !== categoryId),
+      customCategories: removeCustomCategory(prev.customCategories, categoryId),
     }));
   }, []);
 
