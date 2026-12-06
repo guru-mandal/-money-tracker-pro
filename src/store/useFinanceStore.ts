@@ -415,7 +415,7 @@ export function useFinanceStore() {
 
   const exportBackupJson = useCallback((): string => {
     const payload: MoneyTrackerBackup = {
-      version: 1,
+      version: 2,
       exportedAt: new Date().toISOString(),
       transactions: state.transactions,
       loans: state.loans,
@@ -428,21 +428,60 @@ export function useFinanceStore() {
   const importBackupJson = useCallback((rawJson: string): { ok: boolean; message: string } => {
     try {
       const parsed = JSON.parse(rawJson) as Partial<MoneyTrackerBackup>;
-      if (!Array.isArray(parsed.transactions) || !Array.isArray(parsed.loans)) {
-        return { ok: false, message: 'Invalid backup file structure.' };
+      if (!parsed || ![1, 2].includes(Number(parsed.version)) ||
+          !Array.isArray(parsed.transactions) || !Array.isArray(parsed.loans) ||
+          (parsed.customCategories !== undefined && !Array.isArray(parsed.customCategories))) {
+        return { ok: false, message: 'Invalid backup version or file structure. Your current data was not changed.' };
       }
-      setState({
+
+      const validTransaction = (value: unknown): value is Transaction => {
+        if (!value || typeof value !== 'object') return false;
+        const tx = value as Partial<Transaction>;
+        return typeof tx.id === 'string' && tx.id.length > 0 &&
+          ['expense', 'income', 'loan_received'].includes(String(tx.type)) &&
+          typeof tx.amount === 'number' && Number.isFinite(tx.amount) && tx.amount > 0 &&
+          typeof tx.date === 'string' && typeof tx.categoryId === 'string' &&
+          typeof tx.categoryName === 'string' && typeof tx.notes === 'string' &&
+          typeof tx.createdAt === 'string';
+      };
+      const validLoan = (value: unknown): value is LoanRecord => {
+        if (!value || typeof value !== 'object') return false;
+        const loan = value as Partial<LoanRecord>;
+        return typeof loan.id === 'string' && typeof loan.name === 'string' &&
+          typeof loan.loanAmount === 'number' && Number.isFinite(loan.loanAmount) &&
+          typeof loan.monthlyEmi === 'number' && Number.isFinite(loan.monthlyEmi) &&
+          typeof loan.firstEmiDate === 'string' && Array.isArray(loan.installments) &&
+          loan.installments.every((item) => item && typeof item.id === 'string' &&
+            typeof item.index === 'number' && typeof item.dueDate === 'string' &&
+            typeof item.amount === 'number' && Number.isFinite(item.amount) &&
+            ['pending', 'paid'].includes(item.status));
+      };
+      const validCategory = (value: unknown): value is CategoryItem => {
+        if (!value || typeof value !== 'object') return false;
+        const category = value as Partial<CategoryItem>;
+        return typeof category.id === 'string' && typeof category.name === 'string' &&
+          ['expense', 'income'].includes(String(category.type)) &&
+          typeof category.icon === 'string' && typeof category.color === 'string';
+      };
+
+      if (!parsed.transactions.every(validTransaction) || !parsed.loans.every(validLoan) ||
+          (parsed.customCategories && !parsed.customCategories.every(validCategory))) {
+        return { ok: false, message: 'Backup contains invalid transaction, loan, EMI or category records. Nothing was restored.' };
+      }
+
+      const nextState: PersistedState = {
         transactions: parsed.transactions,
         loans: parsed.loans,
-        customCategories: Array.isArray(parsed.customCategories) ? parsed.customCategories : [],
+        customCategories: parsed.customCategories || [],
         privacyMasked: Boolean(parsed.privacyMasked),
-      });
+      };
+      setState(nextState);
       return {
         ok: true,
-        message: `Restored ${parsed.transactions.length} transactions and ${parsed.loans.length} loans.`,
+        message: `Restored ${nextState.transactions.length} transactions and ${nextState.loans.length} loans with EMI schedules and custom categories.`,
       };
     } catch {
-      return { ok: false, message: 'Could not parse JSON backup file.' };
+      return { ok: false, message: 'Could not parse backup JSON. Your current data was not changed.' };
     }
   }, []);
 
