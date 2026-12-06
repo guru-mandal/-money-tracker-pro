@@ -1,4 +1,4 @@
-import { Capacitor, PluginListenerHandle } from '@capacitor/core';
+import { Capacitor, PluginListenerHandle, registerPlugin } from '@capacitor/core';
 import { App as CapApp } from '@capacitor/app';
 import { StatusBar, Style } from '@capacitor/status-bar';
 import { Filesystem, Directory, Encoding } from '@capacitor/filesystem';
@@ -98,4 +98,36 @@ export async function exportJsonBackupNativeOrWeb(
   } catch {
     return { success: false, message: 'Failed to export backup file.' };
   }
+}
+
+interface AppLockSecureStorage {
+  getSecureValue(options: { key: string }): Promise<{ value: string }>;
+  setSecureValue(options: { key: string; value: string }): Promise<void>;
+  removeSecureValue(options: { key: string }): Promise<void>;
+}
+
+const AppLockSecure = registerPlugin<AppLockSecureStorage>('AppLock');
+
+export async function getBackupSecureValue(key: string): Promise<string> {
+  if (Capacitor.isNativePlatform()) {
+    const result = await AppLockSecure.getSecureValue({ key });
+    return result.value || '';
+  }
+  return localStorage.getItem(`money_tracker_${key}`) || '';
+}
+
+export async function setBackupSecureValue(key: string, value: string): Promise<void> {
+  if (Capacitor.isNativePlatform()) {
+    await AppLockSecure.setSecureValue({ key, value });
+    return;
+  }
+  localStorage.setItem(`money_tracker_${key}`, value);
+}
+
+export async function removeBackupSecureValue(key: string): Promise<void> {
+  if (Capacitor.isNativePlatform()) {
+    await AppLockSecure.removeSecureValue({ key });
+    return;
+  }
+  localStorage.removeItem(`money_tracker_${key}`);
 }
