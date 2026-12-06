@@ -38,7 +38,8 @@ export function AppLockScreen({ onUnlock }: AppLockScreenProps) {
   const [copied, setCopied] = useState(false);
   const [forgotOpen, setForgotOpen] = useState(false);
   const [verified, setVerified] = useState(false);
-  const [recoveryInput, setRecoveryInput] = useState('');
+  const [recoveryKeyInput, setRecoveryKeyInput] = useState('');
+  const [recoveryAnswerInput, setRecoveryAnswerInput] = useState('');
   const [busy, setBusy] = useState(false);
   const [shake, setShake] = useState(false);
   const [message, setMessage] = useState('');
@@ -104,8 +105,9 @@ export function AppLockScreen({ onUnlock }: AppLockScreenProps) {
     setBusy(true);
     setMessage('');
     try {
-      await AppLock.authenticateBiometric();
-      onUnlock();
+      const result = await AppLock.authenticateBiometric();
+      if (result?.ok === true) onUnlock();
+      else setMessage('Device authentication was not confirmed.');
     } catch (error) {
       setMessage(error instanceof Error ? error.message : 'Device authentication was cancelled.');
     } finally { setBusy(false); }
@@ -136,10 +138,10 @@ export function AppLockScreen({ onUnlock }: AppLockScreenProps) {
   };
 
   const verifyRecovery = async () => {
-    if (!recoveryInput.trim() || busy) return;
+    if (!recoveryKeyInput.trim() || !recoveryAnswerInput.trim() || busy) return;
     setBusy(true);
     try {
-      const result = await AppLock.verifyRecovery({ recoveryKey: recoveryInput, answer: recoveryInput });
+      const result = await AppLock.verifyRecovery({ recoveryKey: recoveryKeyInput.trim(), answer: recoveryAnswerInput.trim() });
       if (result.ok) { setVerified(true); setMessage('Identity verified. You may now set a new PIN.'); }
       else if (result.lockedForMs && result.lockedForMs > 0) setMessage(`Too many attempts. Try again in ${Math.ceil(result.lockedForMs / 1000)} seconds.`);
       else setMessage('That answer or recovery key did not match.');
@@ -154,7 +156,8 @@ export function AppLockScreen({ onUnlock }: AppLockScreenProps) {
       await AppLock.resetPin({ pin: newPin });
       setForgotOpen(false);
       setVerified(false);
-      setRecoveryInput('');
+      setRecoveryKeyInput('');
+      setRecoveryAnswerInput('');
       setNewPin('');
       setConfirmNewPin('');
       setPin('');
@@ -191,7 +194,7 @@ export function AppLockScreen({ onUnlock }: AppLockScreenProps) {
               <button type="button" className="app-key app-delete-key" aria-label="Backspace" onClick={() => { setPin((v) => v.slice(0, -1)); setMessage(''); }} disabled={busy || pin.length === 0}><Delete size={23} /></button>
             </div>
             <button type="button" className="app-unlock-button" disabled={pin.length !== 6 || busy || remainingSeconds > 0} onClick={() => void verifyEnteredPin(pin)}>{busy ? 'Verifying…' : 'Unlock'}</button>
-            <button type="button" className="app-forgot-link" onClick={() => { setForgotOpen(true); setVerified(false); setRecoveryInput(''); setMessage(''); }}>Forgot PIN?</button>
+            <button type="button" className="app-forgot-link" onClick={() => { setForgotOpen(true); setVerified(false); setRecoveryKeyInput(''); setRecoveryAnswerInput(''); setMessage(''); }}>Forgot PIN?</button>
             {remainingSeconds > 0 ? <p className="app-lock-message">Try again in {remainingSeconds}s</p> : null}
           </>
         ) : (
@@ -229,11 +232,12 @@ export function AppLockScreen({ onUnlock }: AppLockScreenProps) {
             {!verified ? (
               <>
                 <p>Authenticate before setting a new PIN. Your finance data cannot be reset from this screen.</p>
-                <button type="button" className="app-unlock-button" disabled={busy} onClick={() => void (async () => { setBusy(true); try { await AppLock.authenticateBiometric(); setVerified(true); setMessage('Identity verified. Set your new PIN below.'); } catch { setMessage('Biometric/device verification was cancelled. Use your recovery key or security answer below.'); } finally { setBusy(false); } })()}><Fingerprint size={19}/> Verify with fingerprint / device lock</button>
+                <button type="button" className="app-unlock-button" disabled={busy} onClick={() => void (async () => { setBusy(true); try { const result = await AppLock.authenticateBiometric(); if (result?.ok !== true) throw new Error('Authentication was not confirmed.'); setVerified(true); setMessage('Identity verified. Set your new PIN below.'); } catch { setMessage('Biometric/device verification was cancelled. Use your recovery key or security answer below.'); } finally { setBusy(false); } })()}><Fingerprint size={19}/> Verify with fingerprint / device lock</button>
                 <div className="app-sheet-divider"><span>OR USE OFFLINE RECOVERY</span></div>
                 <p className="app-recovery-question">{question || 'Your saved security question'}</p>
-                <input className="app-recovery-input" value={recoveryInput} onChange={(e) => setRecoveryInput(e.target.value)} placeholder="Security answer or master recovery key" autoComplete="off" />
-                <button type="button" className="app-secondary-button" disabled={busy || !recoveryInput.trim()} onClick={() => void verifyRecovery()}>{busy ? 'Verifying…' : 'Verify recovery'}</button>
+                <input className="app-recovery-input" value={recoveryKeyInput} onChange={(e) => setRecoveryKeyInput(e.target.value)} placeholder="16-character master recovery key" autoComplete="off" />
+                <input className="app-recovery-input" value={recoveryAnswerInput} onChange={(e) => setRecoveryAnswerInput(e.target.value)} placeholder="Answer to your security question" autoComplete="off" />
+                <button type="button" className="app-secondary-button" disabled={busy || !recoveryKeyInput.trim() || !recoveryAnswerInput.trim()} onClick={() => void verifyRecovery()}>{busy ? 'Verifying…' : 'Verify both recovery factors'}</button>
               </>
             ) : (
               <>
