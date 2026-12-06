@@ -47,7 +47,7 @@ The GitHub Actions workflow type-checks, runs finance unit tests, builds Debug/R
 - Bank, wallet, cash and card balances are derived from ledger entries.
 - GitHub Secret Gists are **unlisted, not private or end-to-end encrypted**. Anyone who obtains the Gist URL may be able to read its JSON contents. Do not store highly sensitive data there unless you separately encrypt the backup.
 - Browser preview stores backup credentials in browser local storage and is not equivalent to Android encrypted storage.
-- The Debug APK is for testing. To produce an installable signed Release APK, generate a release keystore locally with scripts/generate-release-keystore.sh, then add these repository Actions secrets: ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, and ANDROID_KEY_PASSWORD. Never commit or send the keystore/passwords in chat. Keep a secure offline copy of the keystore; losing it prevents signing future app updates with the same identity.
+- The Debug APK is for testing. To produce an installable signed Release APK, generate a release keystore locally with bash scripts/generate-release-keystore.sh, then add these repository Actions secrets: ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, and ANDROID_KEY_PASSWORD. Never commit or send the keystore/passwords in chat. Keep a secure offline copy of the keystore; losing it prevents signing future app updates with the same identity.
 
 ## Backup
 
