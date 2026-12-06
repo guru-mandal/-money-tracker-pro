@@ -40,6 +40,7 @@ export default function App() {
 
   // Drawers
   const [selectedTx, setSelectedTx] = useState<Transaction | null>(null);
+  const [editingTx, setEditingTx] = useState<Transaction | null>(null);
   const [activeLoanId, setActiveLoanId] = useState<string | null>(null);
 
   const activeLoan = activeLoanId
@@ -79,6 +80,7 @@ export default function App() {
       if (s.addTxMode !== null) {
         setAddTxMode(null);
         setPendingEmiContext(null);
+        setEditingTx(null);
         return true;
       }
       if (s.addLoanOpen) {
@@ -314,6 +316,7 @@ export default function App() {
       {addTxMode !== null ? (
         <AddTransactionPage
           initialType={addTxMode}
+          initialTransaction={editingTx}
           expenseCategories={store.expenseCategories}
           incomeCategories={store.incomeCategories}
           pendingEmiContext={pendingEmiContext}
@@ -321,13 +324,16 @@ export default function App() {
           onSetReasonPickerOpen={setReasonPickerOpen}
           onAddCustomCategory={store.addCustomCategory}
           onSave={(input) => {
-            store.addTransaction(input);
+            if (editingTx) store.updateTransaction(editingTx.id, input);
+            else store.addTransaction(input);
             setAddTxMode(null);
+            setEditingTx(null);
             setPendingEmiContext(null);
             setReasonPickerOpen(false);
           }}
           onBack={() => {
             setAddTxMode(null);
+            setEditingTx(null);
             setPendingEmiContext(null);
             setReasonPickerOpen(false);
           }}
@@ -355,6 +361,13 @@ export default function App() {
         masked={store.privacyMasked}
         onClose={() => setSelectedTx(null)}
         onDelete={(txId) => store.deleteTransaction(txId)}
+        onEdit={(tx) => {
+          setSelectedTx(null);
+          setEditingTx(tx);
+          setAddTxMode(tx.type === 'income' ? 'income' : 'expense');
+          setPendingEmiContext(null);
+          setReasonPickerOpen(false);
+        }}
         onOpenLoan={(loanId) => {
           setActiveTab('emi');
           setActiveLoanId(loanId);
