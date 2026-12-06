@@ -191,7 +191,7 @@ export const CloudBackupPanel: React.FC<BackupPanelProps> = ({ onExportJson, onI
           <Cloud className="w-4 h-4 text-emerald-400" />
           <h3 className="text-xs font-semibold tracking-wider text-emerald-300 uppercase">Cloud Backup (GitHub Gist)</h3>
         </div>
-        <p className="text-xs leading-relaxed text-slate-400">Create a private Secret Gist for your complete Money Tracker snapshot. Your token stays on this device and is encrypted on Android.</p>
+        <p className="text-xs leading-relaxed text-slate-400">Create an unlisted Secret Gist for your complete Money Tracker snapshot. Your token stays on this device and is encrypted on Android.</p>
         <label className="block space-y-1.5">
           <span className="text-xs font-medium text-slate-300">GitHub Personal Access Token (gist scope)</span>
           <input type="password" autoComplete="off" value={token} onChange={(e) => setToken(e.target.value)} placeholder="ghp_••••••••••••••••" className="w-full rounded-xl border border-emerald-400/20 bg-[#0b110e] px-3 py-3 text-sm text-white outline-none focus:border-emerald-400/60" />
