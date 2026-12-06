@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Pencil, Save, Trash2, X } from 'lucide-react';
-import { CategoryIconName, CategoryItem } from '../types/finance';
+import { CategoryIconName, CategoryItem, DEFAULT_EXPENSE_CATEGORIES, DEFAULT_INCOME_CATEGORIES } from '../types/finance';
 import { CUSTOM_ICON_CHOICES, renderCategoryIcon } from '../utils/icons';
 
 interface Props {
@@ -29,7 +29,8 @@ export const CustomCategoryManager: React.FC<Props> = ({ categories, onUpdate, o
     if (!editing) return;
     const trimmed = name.trim();
     if (!trimmed) { setError('Enter a category name.'); return; }
-    if (categories.some((item) => item.id !== editing.id && item.type === editing.type &&
+    const builtIn = editing.type === 'expense' ? DEFAULT_EXPENSE_CATEGORIES : DEFAULT_INCOME_CATEGORIES;
+    if ([...categories, ...builtIn].some((item) => item.id !== editing.id && item.type === editing.type &&
       item.name.trim().toLowerCase() === trimmed.toLowerCase())) {
       setError('This category name already exists.'); return;
     }
