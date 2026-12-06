@@ -1,0 +1,522 @@
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  BANK_ACCOUNTS,
+  CategoryIconName,
+  CategoryItem,
+  CREDIT_CARDS,
+  DEFAULT_EXPENSE_CATEGORIES,
+  DEFAULT_INCOME_CATEGORIES,
+  ExpensePaymentMethod,
+  LoanInstallment,
+  LoanMode,
+  LoanRecord,
+  MoneyTrackerBackup,
+  ReceivedMethod,
+  Transaction,
+  WALLET_OPTIONS,
+} from '../types/finance';
+import {
+  addMonthsToISO,
+  formatCompactChannel,
+  generateId,
+  getCurrentMonthKey,
+  getMonthKeyFromISO,
+} from '../utils/format';
+
+const STORAGE_KEY = 'money_tracker_v1_data';
+
+interface PersistedState {
+  transactions: Transaction[];
+  loans: LoanRecord[];
+  customCategories: CategoryItem[];
+  privacyMasked: boolean;
+}
+
+const EMPTY_STATE: PersistedState = {
+  transactions: [],
+  loans: [],
+  customCategories: [],
+  privacyMasked: false,
+};
+
+function loadFromStorage(): PersistedState {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return EMPTY_STATE;
+    const parsed = JSON.parse(raw) as Partial<PersistedState>;
+    return {
+      transactions: Array.isArray(parsed.transactions) ? parsed.transactions : [],
+      loans: Array.isArray(parsed.loans) ? parsed.loans : [],
+      customCategories: Array.isArray(parsed.customCategories) ? parsed.customCategories : [],
+      privacyMasked: Boolean(parsed.privacyMasked),
+    };
+  } catch {
+    return EMPTY_STATE;
+  }
+}
+
+export interface AddTransactionInput {
+  type: 'expense' | 'income';
+  amount: number;
+  date: string;
+  categoryId: string;
+  categoryName: string;
+  notes: string;
+  paymentMethod?: ExpensePaymentMethod | ReceivedMethod;
+  upiApp?: string;
+  bankAccount?: string;
+  walletName?: string;
+  creditCardName?: string;
+  linkedLoanId?: string;
+  linkedInstallmentId?: string;
+}
+
+export interface AddLoanInput {
+  mode: LoanMode;
+  name: string;
+  loanAmount: number;
+  receivedAmount: number;
+  receivedMethod?: ReceivedMethod;
+  creditedBank?: string;
+  monthlyEmi: number;
+  totalInstallments: number;
+  firstEmiDate: string;
+  installments: Array<{
+    dueDate: string;
+    amount: number;
+    isEdited?: boolean;
+  }>;
+}
+
+export function useFinanceStore() {
+  const [state, setState] = useState<PersistedState>(loadFromStorage);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [state]);
+
+  const expenseCategories = useMemo(
+    () => [
+      ...DEFAULT_EXPENSE_CATEGORIES,
+      ...state.customCategories.filter((c) => c.type === 'expense'),
+    ],
+    [state.customCategories],
+  );
+
+  const incomeCategories = useMemo(
+    () => [
+      ...DEFAULT_INCOME_CATEGORIES,
+      ...state.customCategories.filter((c) => c.type === 'income'),
+    ],
+    [state.customCategories],
+  );
+
+  const allCategories = useMemo(
+    () => [...expenseCategories, ...incomeCategories],
+    [expenseCategories, incomeCategories],
+  );
+
+  const togglePrivacyMask = useCallback(() => {
+    setState((prev) => ({ ...prev, privacyMasked: !prev.privacyMasked }));
+  }, []);
+
+  const addCustomCategory = useCallback(
+    (name: string, type: 'expense' | 'income', icon: CategoryIconName, color: string): CategoryItem => {
+      const created: CategoryItem = {
+        id: generateId(type === 'expense' ? 'exp_custom' : 'inc_custom'),
+        name: name.trim(),
+        type,
+        icon,
+        color,
+        isCustom: true,
+      };
+      setState((prev) => ({
+        ...prev,
+        customCategories: [...prev.customCategories, created],
+      }));
+      return created;
+    },
+    [],
+  );
+
+  const addTransaction = useCallback((input: AddTransactionInput): Transaction => {
+    const newTx: Transaction = {
+      id: generateId('tx'),
+      type: input.type,
+      amount: Number(input.amount),
+      date: input.date,
+      categoryId: input.categoryId,
+      categoryName: input.categoryName,
+      notes: input.notes.trim(),
+      paymentMethod: input.paymentMethod,
+      upiApp: input.upiApp,
+      bankAccount: input.bankAccount,
+      walletName: input.walletName,
+      creditCardName: input.creditCardName,
+      linkedLoanId: input.linkedLoanId,
+      linkedInstallmentId: input.linkedInstallmentId,
+      createdAt: new Date().toISOString(),
+    };
+
+    const paidViaText =
+      formatCompactChannel([
+        input.paymentMethod,
+        input.creditCardName,
+        input.walletName,
+        input.upiApp,
+        input.bankAccount,
+      ]) || 'Direct';
+
+    setState((prev) => {
+      let nextLoans = prev.loans;
+      if (input.linkedLoanId && input.linkedInstallmentId) {
+        nextLoans = prev.loans.map((loan) => {
+          if (loan.id !== input.linkedLoanId) return loan;
+          return {
+            ...loan,
+            installments: loan.installments.map((inst) => {
+              if (inst.id !== input.linkedInstallmentId) return inst;
+              return {
+                ...inst,
+                status: 'paid',
+                paidDate: input.date,
+                paidVia: paidViaText,
+                paidTxId: newTx.id,
+              };
+            }),
+          };
+        });
+      }
+
+      return {
+        ...prev,
+        transactions: [newTx, ...prev.transactions],
+        loans: nextLoans,
+      };
+    });
+
+    return newTx;
+  }, []);
+
+  const deleteTransaction = useCallback((txId: string) => {
+    setState((prev) => {
+      const target = prev.transactions.find((t) => t.id === txId);
+      if (!target) return prev;
+
+      const nextTransactions = prev.transactions.filter((t) => t.id !== txId);
+      let nextLoans = prev.loans;
+
+      if (target.linkedLoanId && target.linkedInstallmentId) {
+        nextLoans = prev.loans.map((loan) => {
+          if (loan.id !== target.linkedLoanId) return loan;
+          return {
+            ...loan,
+            installments: loan.installments.map((inst) => {
+              if (inst.id !== target.linkedInstallmentId) return inst;
+              return {
+                ...inst,
+                status: 'pending',
+                paidDate: undefined,
+                paidVia: undefined,
+                paidTxId: undefined,
+              };
+            }),
+          };
+        });
+      }
+
+      return {
+        ...prev,
+        transactions: nextTransactions,
+        loans: nextLoans,
+      };
+    });
+  }, []);
+
+  const addLoan = useCallback((input: AddLoanInput): LoanRecord => {
+    const loanId = generateId('loan');
+    const installments: LoanInstallment[] = input.installments.map((row, idx) => ({
+      id: generateId('emi'),
+      index: idx + 1,
+      dueDate: row.dueDate || addMonthsToISO(input.firstEmiDate, idx),
+      amount: Number(row.amount),
+      isEdited: Boolean(row.isEdited),
+      status: 'pending',
+    }));
+
+    const totalRepayment = installments.reduce((sum, item) => sum + item.amount, 0);
+    const interestAndFees = Math.max(0, totalRepayment - input.loanAmount);
+
+    let receivedTx: Transaction | undefined;
+    if (input.mode === 'new' && input.receivedAmount > 0) {
+      receivedTx = {
+        id: generateId('tx'),
+        type: 'loan_received',
+        amount: Number(input.receivedAmount),
+        date: input.firstEmiDate ? input.firstEmiDate : new Date().toISOString().slice(0, 10),
+        categoryId: 'loan_received',
+        categoryName: 'Loan Received',
+        notes: `Loan Received • ${input.name.trim()}`,
+        paymentMethod: input.receivedMethod,
+        bankAccount: input.receivedMethod === 'Cash' ? undefined : input.creditedBank,
+        linkedLoanId: loanId,
+        loanPrincipal: input.loanAmount,
+        loanInterest: interestAndFees,
+        createdAt: new Date().toISOString(),
+      };
+      // Use today's date for the loan disbursement transaction so it shows accurately in current month
+      const now = new Date();
+      receivedTx.date = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(
+        now.getDate(),
+      ).padStart(2, '0')}`;
+    }
+
+    const loanRecord: LoanRecord = {
+      id: loanId,
+      mode: input.mode,
+      name: input.name.trim(),
+      loanAmount: Number(input.loanAmount),
+      receivedAmount: input.mode === 'new' ? Number(input.receivedAmount) : 0,
+      receivedMethod: input.mode === 'new' ? input.receivedMethod : undefined,
+      creditedBank:
+        input.mode === 'new' && input.receivedMethod !== 'Cash' ? input.creditedBank : undefined,
+      monthlyEmi: Number(input.monthlyEmi),
+      totalInstallments: installments.length,
+      firstEmiDate: input.firstEmiDate,
+      installments,
+      receivedTxId: receivedTx?.id,
+      createdAt: new Date().toISOString(),
+    };
+
+    setState((prev) => ({
+      ...prev,
+      loans: [loanRecord, ...prev.loans],
+      transactions: receivedTx ? [receivedTx, ...prev.transactions] : prev.transactions,
+    }));
+
+    return loanRecord;
+  }, []);
+
+  const updateLoanInstallment = useCallback(
+    (loanId: string, installmentId: string, dueDate: string, amount: number) => {
+      setState((prev) => ({
+        ...prev,
+        loans: prev.loans.map((loan) => {
+          if (loan.id !== loanId) return loan;
+          return {
+            ...loan,
+            installments: loan.installments.map((inst) => {
+              if (inst.id !== installmentId) return inst;
+              return {
+                ...inst,
+                dueDate,
+                amount: Number(amount),
+                isEdited: true,
+              };
+            }),
+          };
+        }),
+      }));
+    },
+    [],
+  );
+
+  const revertPaidInstallment = useCallback((loanId: string, installmentId: string) => {
+    setState((prev) => {
+      const loan = prev.loans.find((l) => l.id === loanId);
+      const inst = loan?.installments.find((i) => i.id === installmentId);
+      const txIdToRemove = inst?.paidTxId;
+
+      return {
+        ...prev,
+        transactions: txIdToRemove
+          ? prev.transactions.filter((t) => t.id !== txIdToRemove)
+          : prev.transactions,
+        loans: prev.loans.map((l) => {
+          if (l.id !== loanId) return l;
+          return {
+            ...l,
+            installments: l.installments.map((i) => {
+              if (i.id !== installmentId) return i;
+              return {
+                ...i,
+                status: 'pending',
+                paidDate: undefined,
+                paidVia: undefined,
+                paidTxId: undefined,
+              };
+            }),
+          };
+        }),
+      };
+    });
+  }, []);
+
+  const deleteLoan = useCallback((loanId: string) => {
+    setState((prev) => ({
+      ...prev,
+      loans: prev.loans.filter((l) => l.id !== loanId),
+      transactions: prev.transactions.filter((t) => t.linkedLoanId !== loanId),
+    }));
+  }, []);
+
+  const exportBackupJson = useCallback((): string => {
+    const payload: MoneyTrackerBackup = {
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      transactions: state.transactions,
+      loans: state.loans,
+      customCategories: state.customCategories,
+      privacyMasked: state.privacyMasked,
+    };
+    return JSON.stringify(payload, null, 2);
+  }, [state]);
+
+  const importBackupJson = useCallback((rawJson: string): { ok: boolean; message: string } => {
+    try {
+      const parsed = JSON.parse(rawJson) as Partial<MoneyTrackerBackup>;
+      if (!Array.isArray(parsed.transactions) || !Array.isArray(parsed.loans)) {
+        return { ok: false, message: 'Invalid backup file structure.' };
+      }
+      setState({
+        transactions: parsed.transactions,
+        loans: parsed.loans,
+        customCategories: Array.isArray(parsed.customCategories) ? parsed.customCategories : [],
+        privacyMasked: Boolean(parsed.privacyMasked),
+      });
+      return {
+        ok: true,
+        message: `Restored ${parsed.transactions.length} transactions and ${parsed.loans.length} loans.`,
+      };
+    } catch {
+      return { ok: false, message: 'Could not parse JSON backup file.' };
+    }
+  }, []);
+
+  const resetAllData = useCallback(() => {
+    setState(EMPTY_STATE);
+    try {
+      localStorage.removeItem(STORAGE_KEY);
+    } catch {
+      // ignore
+    }
+  }, []);
+
+  // Financial aggregates
+  const { allTimeIncome, totalBalance, currentMonthNet } = useMemo(() => {
+    const currentMonth = getCurrentMonthKey();
+    let incomeSum = 0;
+    let totalCredits = 0;
+    let totalDebits = 0;
+    let monthCredits = 0;
+    let monthDebits = 0;
+
+    for (const tx of state.transactions) {
+      const isCredit = tx.type === 'income' || tx.type === 'loan_received';
+      if (tx.type === 'income') {
+        incomeSum += tx.amount;
+      }
+      if (isCredit) {
+        totalCredits += tx.amount;
+        if (getMonthKeyFromISO(tx.date) === currentMonth) {
+          monthCredits += tx.amount;
+        }
+      } else {
+        totalDebits += tx.amount;
+        if (getMonthKeyFromISO(tx.date) === currentMonth) {
+          monthDebits += tx.amount;
+        }
+      }
+    }
+
+    return {
+      allTimeIncome: incomeSum,
+      totalBalance: totalCredits - totalDebits,
+      currentMonthNet: monthCredits - monthDebits,
+    };
+  }, [state.transactions]);
+
+  const getMonthlyOverview = useCallback(
+    (monthKey: string) => {
+      let credit = 0;
+      let debit = 0;
+      for (const tx of state.transactions) {
+        if (getMonthKeyFromISO(tx.date) !== monthKey) continue;
+        if (tx.type === 'income' || tx.type === 'loan_received') {
+          credit += tx.amount;
+        } else {
+          debit += tx.amount;
+        }
+      }
+      return { credit, debit };
+    },
+    [state.transactions],
+  );
+
+  const accountBalances = useMemo(() => {
+    const banks: Record<string, number> = {};
+    for (const b of BANK_ACCOUNTS) banks[b] = 0;
+
+    const wallets: Record<string, number> = {};
+    for (const w of WALLET_OPTIONS) wallets[w] = 0;
+
+    const creditCards: Record<string, number> = {};
+    for (const c of CREDIT_CARDS) creditCards[c] = 0;
+
+    let cashBalance = 0;
+
+    for (const tx of state.transactions) {
+      const isCredit = tx.type === 'income' || tx.type === 'loan_received';
+      if (tx.paymentMethod === 'Cash') {
+        cashBalance += isCredit ? tx.amount : -tx.amount;
+      } else if (tx.paymentMethod === 'Wallet' && tx.walletName) {
+        wallets[tx.walletName] = (wallets[tx.walletName] || 0) + (isCredit ? tx.amount : -tx.amount);
+      } else if (tx.paymentMethod === 'Credit Card' && tx.creditCardName) {
+        // Track credit card spend as positive amount spent
+        creditCards[tx.creditCardName] = (creditCards[tx.creditCardName] || 0) + tx.amount;
+      } else if (tx.bankAccount) {
+        banks[tx.bankAccount] = (banks[tx.bankAccount] || 0) + (isCredit ? tx.amount : -tx.amount);
+      }
+    }
+
+    return { banks, wallets, creditCards, cashBalance };
+  }, [state.transactions]);
+
+  const sortedTransactions = useMemo(
+    () =>
+      [...state.transactions].sort((a, b) => {
+        if (a.date !== b.date) return b.date.localeCompare(a.date);
+        return b.createdAt.localeCompare(a.createdAt);
+      }),
+    [state.transactions],
+  );
+
+  return {
+    transactions: sortedTransactions,
+    loans: state.loans,
+    expenseCategories,
+    incomeCategories,
+    allCategories,
+    privacyMasked: state.privacyMasked,
+    allTimeIncome,
+    totalBalance,
+    currentMonthNet,
+    accountBalances,
+    togglePrivacyMask,
+    addCustomCategory,
+    addTransaction,
+    deleteTransaction,
+    addLoan,
+    updateLoanInstallment,
+    revertPaidInstallment,
+    deleteLoan,
+    getMonthlyOverview,
+    exportBackupJson,
+    importBackupJson,
+    resetAllData,
+  };
+}

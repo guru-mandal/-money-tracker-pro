@@ -1,0 +1,6 @@
+{
+  "name": "Money Tracker",
+  "description": "100% offline-first personal finance, expense, income, and loan EMI tracker.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

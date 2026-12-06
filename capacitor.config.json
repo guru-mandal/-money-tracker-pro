@@ -1,0 +1,17 @@
+{
+  "appId": "com.mandal.moneytracker",
+  "appName": "Money Tracker",
+  "webDir": "dist",
+  "backgroundColor": "#0b110e",
+  "android": {
+    "backgroundColor": "#0b110e",
+    "allowMixedContent": false
+  },
+  "plugins": {
+    "StatusBar": {
+      "overlaysWebView": false,
+      "style": "DARK",
+      "backgroundColor": "#0b110e"
+    }
+  }
+}

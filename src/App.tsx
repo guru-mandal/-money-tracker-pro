@@ -1,0 +1,391 @@
+import { useEffect, useRef, useState } from 'react';
+import {
+  CalendarClock,
+  Eye,
+  EyeOff,
+  History,
+  Home,
+  LayoutGrid,
+  Plus,
+  UserCircle2,
+} from 'lucide-react';
+import { AddLoanPage } from './components/AddLoanPage';
+import { AddTransactionPage } from './components/AddTransactionPage';
+import { EmiManagerView } from './components/EmiManagerView';
+import { HistoryView } from './components/HistoryView';
+import { HomeView } from './components/HomeView';
+import { LoanScheduleDrawer } from './components/LoanScheduleDrawer';
+import { MoreView } from './components/MoreView';
+import { QuickAddSheet } from './components/QuickAddSheet';
+import { TransactionBreakdownDrawer } from './components/TransactionBreakdownDrawer';
+import { useFinanceStore } from './store/useFinanceStore';
+import { MainTab, PendingEmiPaymentContext, Transaction } from './types/finance';
+import {
+  configureNativeStatusBar,
+  subscribeAndroidBackButton,
+} from './utils/capacitorBridge';
+
+export default function App() {
+  const store = useFinanceStore();
+
+  const [activeTab, setActiveTab] = useState<MainTab>('home');
+  const [quickAddOpen, setQuickAddOpen] = useState(false);
+
+  // Full-screen overlay states
+  const [addTxMode, setAddTxMode] = useState<'expense' | 'income' | null>(null);
+  const [reasonPickerOpen, setReasonPickerOpen] = useState(false);
+  const [pendingEmiContext, setPendingEmiContext] =
+    useState<PendingEmiPaymentContext | null>(null);
+  const [addLoanOpen, setAddLoanOpen] = useState(false);
+
+  // Drawers
+  const [selectedTx, setSelectedTx] = useState<Transaction | null>(null);
+  const [activeLoanId, setActiveLoanId] = useState<string | null>(null);
+
+  const activeLoan = activeLoanId
+    ? store.loans.find((l) => l.id === activeLoanId) || null
+    : null;
+
+  // Keep latest navigation state in ref for hardware Android back button handler
+  const backStateRef = useRef({
+    reasonPickerOpen,
+    addTxMode,
+    addLoanOpen,
+    selectedTx,
+    activeLoanId,
+    quickAddOpen,
+    activeTab,
+  });
+
+  backStateRef.current = {
+    reasonPickerOpen,
+    addTxMode,
+    addLoanOpen,
+    selectedTx,
+    activeLoanId,
+    quickAddOpen,
+    activeTab,
+  };
+
+  useEffect(() => {
+    configureNativeStatusBar();
+
+    const unsubscribe = subscribeAndroidBackButton(() => {
+      const s = backStateRef.current;
+      if (s.reasonPickerOpen) {
+        setReasonPickerOpen(false);
+        return true;
+      }
+      if (s.addTxMode !== null) {
+        setAddTxMode(null);
+        setPendingEmiContext(null);
+        return true;
+      }
+      if (s.addLoanOpen) {
+        setAddLoanOpen(false);
+        return true;
+      }
+      if (s.selectedTx !== null) {
+        setSelectedTx(null);
+        return true;
+      }
+      if (s.activeLoanId !== null) {
+        setActiveLoanId(null);
+        return true;
+      }
+      if (s.quickAddOpen) {
+        setQuickAddOpen(false);
+        return true;
+      }
+      if (s.activeTab !== 'home') {
+        setActiveTab('home');
+        return true;
+      }
+      return false;
+    });
+
+    return unsubscribe;
+  }, []);
+
+  const handleOpenExpense = () => {
+    setQuickAddOpen(false);
+    setPendingEmiContext(null);
+    setReasonPickerOpen(false);
+    setAddTxMode('expense');
+  };
+
+  const handleOpenIncome = () => {
+    setQuickAddOpen(false);
+    setPendingEmiContext(null);
+    setReasonPickerOpen(false);
+    setAddTxMode('income');
+  };
+
+  const handleOpenLoan = () => {
+    setQuickAddOpen(false);
+    setAddLoanOpen(true);
+  };
+
+  return (
+    <div className="min-h-screen bg-[#0b110e] text-slate-100 flex flex-col safe-top">
+      {/* Slim Top Header */}
+      <header className="sticky top-0 z-30 h-13 px-4 bg-[#0b110e]/90 backdrop-blur-lg border-b border-emerald-400/12">
+        <div className="max-w-5xl mx-auto h-full flex items-center justify-between gap-4">
+          <h1 className="text-base sm:text-lg font-bold tracking-tight text-white whitespace-nowrap shrink-0">
+            Money Tracker
+          </h1>
+
+          <div className="flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              onClick={store.togglePrivacyMask}
+              aria-label={store.privacyMasked ? 'Show amounts' : 'Hide amounts'}
+              title={store.privacyMasked ? 'Show amounts' : 'Hide amounts'}
+              className="min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center text-slate-300 hover:text-emerald-300 hover:bg-white/[0.05] transition-colors"
+            >
+              {store.privacyMasked ? (
+                <EyeOff className="w-5 h-5 text-emerald-400" />
+              ) : (
+                <Eye className="w-5 h-5" />
+              )}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setActiveTab('more')}
+              aria-label="Profile and Backup"
+              title="Accounts & Backup"
+              className={`min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center transition-colors ${
+                activeTab === 'more'
+                  ? 'text-emerald-400 bg-emerald-400/10'
+                  : 'text-slate-300 hover:text-emerald-300 hover:bg-white/[0.05]'
+              }`}
+            >
+              <UserCircle2 className="w-5 h-5" />
+            </button>
+          </div>
+        </div>
+      </header>
+
+      {/* Main Scrollable Content */}
+      <main className="flex-1 w-full max-w-5xl mx-auto px-4 pt-4 pb-28">
+        {activeTab === 'home' ? (
+          <HomeView
+            allTimeIncome={store.allTimeIncome}
+            totalBalance={store.totalBalance}
+            currentMonthNet={store.currentMonthNet}
+            transactions={store.transactions}
+            categories={store.allCategories}
+            loans={store.loans}
+            masked={store.privacyMasked}
+            getMonthlyOverview={store.getMonthlyOverview}
+            onSelectTransaction={(tx) => setSelectedTx(tx)}
+            onOpenQuickAdd={() => setQuickAddOpen(true)}
+            onViewAllHistory={() => setActiveTab('history')}
+          />
+        ) : null}
+
+        {activeTab === 'emi' ? (
+          <EmiManagerView
+            loans={store.loans}
+            masked={store.privacyMasked}
+            onSelectLoan={(loanId) => setActiveLoanId(loanId)}
+            onAddLoan={() => setAddLoanOpen(true)}
+          />
+        ) : null}
+
+        {activeTab === 'history' ? (
+          <HistoryView
+            transactions={store.transactions}
+            categories={store.allCategories}
+            loans={store.loans}
+            masked={store.privacyMasked}
+            onSelectTransaction={(tx) => setSelectedTx(tx)}
+          />
+        ) : null}
+
+        {activeTab === 'more' ? (
+          <MoreView
+            accountBalances={store.accountBalances}
+            transactionCount={store.transactions.length}
+            loanCount={store.loans.length}
+            masked={store.privacyMasked}
+            onExportJson={store.exportBackupJson}
+            onImportJson={store.importBackupJson}
+            onResetAll={store.resetAllData}
+          />
+        ) : null}
+      </main>
+
+      {/* Upgraded "+" Glassmorphic Action Sheet */}
+      <QuickAddSheet
+        open={quickAddOpen}
+        onClose={() => setQuickAddOpen(false)}
+        onChooseExpense={handleOpenExpense}
+        onChooseIncome={handleOpenIncome}
+        onChooseLoan={handleOpenLoan}
+      />
+
+      {/* Pinned 5-Item Bottom Navigation Bar */}
+      <nav
+        aria-label="Primary navigation"
+        className="fixed bottom-0 left-0 right-0 z-40 bg-[#0d1611]/92 backdrop-blur-xl border-t border-emerald-400/15 safe-bottom"
+      >
+        <div className="max-w-lg mx-auto h-16 px-2 grid grid-cols-5 items-center">
+          {/* 1. Home */}
+          <button
+            type="button"
+            onClick={() => {
+              setQuickAddOpen(false);
+              setActiveTab('home');
+            }}
+            className={`min-h-[48px] flex flex-col items-center justify-center gap-0.5 rounded-xl transition-colors ${
+              activeTab === 'home' ? 'text-emerald-400' : 'text-slate-400 hover:text-slate-200'
+            }`}
+          >
+            <Home className="w-5 h-5" />
+            <span className="text-[10px] font-semibold tracking-tight">Home</span>
+          </button>
+
+          {/* 2. EMI */}
+          <button
+            type="button"
+            onClick={() => {
+              setQuickAddOpen(false);
+              setActiveTab('emi');
+            }}
+            className={`min-h-[48px] flex flex-col items-center justify-center gap-0.5 rounded-xl transition-colors ${
+              activeTab === 'emi' ? 'text-emerald-400' : 'text-slate-400 hover:text-slate-200'
+            }`}
+          >
+            <CalendarClock className="w-5 h-5" />
+            <span className="text-[10px] font-semibold tracking-tight">EMI</span>
+          </button>
+
+          {/* 3. Center Elevated "+" Action Button */}
+          <div className="flex items-center justify-center">
+            <button
+              type="button"
+              aria-label={quickAddOpen ? 'Close quick add' : 'Quick add transaction or loan'}
+              onClick={() => setQuickAddOpen((prev) => !prev)}
+              className={`-mt-5 w-13 h-13 rounded-full flex items-center justify-center shadow-lg transition-all duration-200 active:scale-95 border ${
+                quickAddOpen
+                  ? 'bg-rose-500 text-white border-rose-300/40 rotate-45 shadow-rose-950/60'
+                  : 'bg-emerald-400 text-[#0b110e] border-emerald-200/40 rotate-0 shadow-emerald-950/70'
+              }`}
+            >
+              <Plus className="w-6 h-6 stroke-[2.5]" />
+            </button>
+          </div>
+
+          {/* 4. History */}
+          <button
+            type="button"
+            onClick={() => {
+              setQuickAddOpen(false);
+              setActiveTab('history');
+            }}
+            className={`min-h-[48px] flex flex-col items-center justify-center gap-0.5 rounded-xl transition-colors ${
+              activeTab === 'history' ? 'text-emerald-400' : 'text-slate-400 hover:text-slate-200'
+            }`}
+          >
+            <History className="w-5 h-5" />
+            <span className="text-[10px] font-semibold tracking-tight">History</span>
+          </button>
+
+          {/* 5. More */}
+          <button
+            type="button"
+            onClick={() => {
+              setQuickAddOpen(false);
+              setActiveTab('more');
+            }}
+            className={`min-h-[48px] flex flex-col items-center justify-center gap-0.5 rounded-xl transition-colors ${
+              activeTab === 'more' ? 'text-emerald-400' : 'text-slate-400 hover:text-slate-200'
+            }`}
+          >
+            <LayoutGrid className="w-5 h-5" />
+            <span className="text-[10px] font-semibold tracking-tight">More</span>
+          </button>
+        </div>
+      </nav>
+
+      {/* Full-Screen Add Expense / Add Income */}
+      {addTxMode !== null ? (
+        <AddTransactionPage
+          initialType={addTxMode}
+          expenseCategories={store.expenseCategories}
+          incomeCategories={store.incomeCategories}
+          pendingEmiContext={pendingEmiContext}
+          reasonPickerOpen={reasonPickerOpen}
+          onSetReasonPickerOpen={setReasonPickerOpen}
+          onAddCustomCategory={store.addCustomCategory}
+          onSave={(input) => {
+            store.addTransaction(input);
+            setAddTxMode(null);
+            setPendingEmiContext(null);
+            setReasonPickerOpen(false);
+          }}
+          onBack={() => {
+            setAddTxMode(null);
+            setPendingEmiContext(null);
+            setReasonPickerOpen(false);
+          }}
+        />
+      ) : null}
+
+      {/* Full-Screen Add Loan / EMI */}
+      {addLoanOpen ? (
+        <AddLoanPage
+          onSave={(input) => {
+            const created = store.addLoan(input);
+            setAddLoanOpen(false);
+            setActiveTab('emi');
+            setActiveLoanId(created.id);
+          }}
+          onBack={() => setAddLoanOpen(false)}
+        />
+      ) : null}
+
+      {/* Transaction Breakdown Drawer */}
+      <TransactionBreakdownDrawer
+        transaction={selectedTx}
+        categories={store.allCategories}
+        loans={store.loans}
+        masked={store.privacyMasked}
+        onClose={() => setSelectedTx(null)}
+        onDelete={(txId) => store.deleteTransaction(txId)}
+        onOpenLoan={(loanId) => {
+          setActiveTab('emi');
+          setActiveLoanId(loanId);
+        }}
+      />
+
+      {/* Full-Height Loan Installment Schedule Drawer */}
+      <LoanScheduleDrawer
+        loan={activeLoan}
+        masked={store.privacyMasked}
+        onClose={() => setActiveLoanId(null)}
+        onMarkPaid={(loan, installment) => {
+          setPendingEmiContext({
+            loanId: loan.id,
+            installmentId: installment.id,
+            loanName: loan.name,
+            installmentIndex: installment.index,
+            totalInstallments: loan.installments.length,
+            amount: installment.amount,
+          });
+          setReasonPickerOpen(false);
+          setAddTxMode('expense');
+        }}
+        onRevertPaid={(loanId, installmentId) =>
+          store.revertPaidInstallment(loanId, installmentId)
+        }
+        onUpdateInstallment={(loanId, installmentId, dueDate, amount) =>
+          store.updateLoanInstallment(loanId, installmentId, dueDate, amount)
+        }
+        onDeleteLoan={(loanId) => store.deleteLoan(loanId)}
+      />
+    </div>
+  );
+}
