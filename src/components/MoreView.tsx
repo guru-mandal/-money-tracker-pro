@@ -1,12 +1,9 @@
-import React, { useRef, useState } from 'react';
+import React, { useState } from 'react';
 import {
   Banknote,
   Building2,
   CreditCard,
-  Download,
   RotateCcw,
-  ShieldCheck,
-  Upload,
   Wallet,
 } from 'lucide-react';
 import {
@@ -14,8 +11,8 @@ import {
   CREDIT_CARDS,
   WALLET_OPTIONS,
 } from '../types/finance';
-import { exportJsonBackupNativeOrWeb } from '../utils/capacitorBridge';
-import { formatINR, getTodayISO } from '../utils/format';
+import { CloudBackupPanel } from './CloudBackupPanel';
+import { formatINR } from '../utils/format';
 
 interface MoreViewProps {
   accountBalances: {
@@ -41,44 +38,7 @@ export const MoreView: React.FC<MoreViewProps> = ({
   onImportJson,
   onResetAll,
 }) => {
-  const fileInputRef = useRef<HTMLInputElement | null>(null);
-  const [statusBanner, setStatusBanner] = useState<{
-    type: 'success' | 'error';
-    text: string;
-  } | null>(null);
   const [confirmResetStep, setConfirmResetStep] = useState(false);
-
-  const handleExport = async () => {
-    const json = onExportJson();
-    const filename = `money-tracker-backup-${getTodayISO()}.json`;
-    const result = await exportJsonBackupNativeOrWeb(json, filename);
-    setStatusBanner({
-      type: result.success ? 'success' : 'error',
-      text: result.message,
-    });
-  };
-
-  const handleImportChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      const content = typeof reader.result === 'string' ? reader.result : '';
-      const res = onImportJson(content);
-      setStatusBanner({
-        type: res.ok ? 'success' : 'error',
-        text: res.message,
-      });
-    };
-    reader.onerror = () => {
-      setStatusBanner({
-        type: 'error',
-        text: 'Could not read the selected file.',
-      });
-    };
-    reader.readAsText(file);
-    e.target.value = '';
-  };
 
   return (
     <div className="space-y-4">
@@ -88,18 +48,6 @@ export const MoreView: React.FC<MoreViewProps> = ({
           100% offline local storage · {transactionCount} transactions · {loanCount} loans
         </p>
       </div>
-
-      {statusBanner ? (
-        <div
-          className={`rounded-2xl p-3.5 text-xs font-medium border ${
-            statusBanner.type === 'success'
-              ? 'bg-emerald-500/12 border-emerald-400/25 text-emerald-300'
-              : 'bg-rose-500/12 border-rose-400/25 text-rose-300'
-          }`}
-        >
-          {statusBanner.text}
-        </div>
-      ) : null}
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         {/* Cash & Bank Accounts */}
@@ -195,45 +143,7 @@ export const MoreView: React.FC<MoreViewProps> = ({
             </div>
           </section>
 
-          {/* JSON Backup & Restore */}
-          <section className="glass-card rounded-3xl p-4 space-y-3">
-            <div className="flex items-center gap-2">
-              <ShieldCheck className="w-4 h-4 text-emerald-400" />
-              <h3 className="text-xs font-semibold tracking-wider text-emerald-300 uppercase">
-                Offline JSON Backup
-              </h3>
-            </div>
-            <p className="text-xs text-slate-400 leading-relaxed">
-              Export your complete offline ledger (transactions, custom categories, loans &amp; EMI schedules) or restore from a JSON backup file.
-            </p>
-
-            <div className="grid grid-cols-2 gap-2.5">
-              <button
-                type="button"
-                onClick={handleExport}
-                className="min-h-[46px] rounded-2xl bg-emerald-400 text-[#0b110e] font-bold text-xs flex items-center justify-center gap-2 active:scale-[0.98] transition-transform"
-              >
-                <Download className="w-4 h-4" />
-                Export JSON
-              </button>
-
-              <button
-                type="button"
-                onClick={() => fileInputRef.current?.click()}
-                className="min-h-[46px] rounded-2xl bg-white/[0.07] border border-emerald-400/20 text-slate-100 font-semibold text-xs flex items-center justify-center gap-2 active:scale-[0.98] transition-transform"
-              >
-                <Upload className="w-4 h-4" />
-                Import JSON
-              </button>
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept=".json,application/json"
-                onChange={handleImportChange}
-                className="hidden"
-              />
-            </div>
-          </section>
+          <CloudBackupPanel onExportJson={onExportJson} onImportJson={onImportJson} />
 
           {/* Reset All Data */}
           <section className="glass-card rounded-3xl p-4">
