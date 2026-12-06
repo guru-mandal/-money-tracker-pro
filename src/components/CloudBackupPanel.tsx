@@ -23,7 +23,7 @@ function inspectBackup(raw: string): { data: BackupShape; summary: string } {
       (parsed.customCategories !== undefined && !Array.isArray(parsed.customCategories))) {
     throw new Error('Invalid backup file. Required transactions, loans and backup version are missing.');
   }
-  if (parsed.transactions.length > 100000 || parsed.loans.length > 10000 || parsed.customCategories.length > 1000) {
+  if (parsed.transactions.length > 100000 || parsed.loans.length > 10000 || (parsed.customCategories?.length ?? 0) > 1000) {
     throw new Error('Backup contains an unexpected amount of data.');
   }
   const data = parsed as BackupShape;
