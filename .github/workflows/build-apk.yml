@@ -37,10 +37,12 @@ jobs:
 
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
+        with:
+          # The legacy "tools" package no longer exists in current SDK repos.
+          packages: platform-tools
+          accept-android-sdk-licenses: true
 
-      # The repository currently has no npm lockfile. Use npm install (not
-      # npm ci) and do not enable setup-node's npm cache until a lockfile
-      # is committed; setup-node cache initialization otherwise fails first.
+      # No package-lock.json is committed yet, so use npm install rather than npm ci.
       - name: Install dependencies
         run: npm install --no-audit --no-fund
 
@@ -51,7 +53,10 @@ jobs:
         run: npm run build
 
       - name: Verify Capacitor configuration
-        run: test -f capacitor.config.json && test -d android && test -x android/gradlew || chmod +x android/gradlew
+        run: |
+          test -f capacitor.config.json
+          test -d android
+          chmod +x android/gradlew
 
       - name: Sync Capacitor Android
         run: npx cap sync android
