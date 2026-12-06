@@ -129,6 +129,24 @@ function FinanceApp() {
     setAddLoanOpen(true);
   };
 
+  if (store.storageError || !store.isHydrated) {
+    return (
+      <div className="min-h-screen bg-[#0b110e] text-white flex items-center justify-center p-6">
+        <section className="max-w-md w-full rounded-3xl border border-emerald-400/20 bg-[#111b16] p-6 text-center">
+          <h1 className="text-lg font-bold">Money Tracker Secure Storage</h1>
+          <p className="mt-3 text-sm text-slate-300">
+            {store.storageError || 'Unlocking encrypted finance records…'}
+          </p>
+          {store.storageError ? (
+            <p className="mt-3 text-xs text-amber-300">
+              Your saved data has not been cleared. Do not uninstall the app or clear its storage. Export or recover your data before attempting a reset.
+            </p>
+          ) : null}
+        </section>
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-[#0b110e] text-slate-100 flex flex-col safe-top">
       {/* Slim Top Header */}
