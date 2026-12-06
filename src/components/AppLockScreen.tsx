@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { registerPlugin, Capacitor } from '@capacitor/core';
+import { StatusBar, Style } from '@capacitor/status-bar';
 import { Fingerprint, LockKeyhole, ShieldCheck, Delete, ChevronLeft, Copy, Check } from 'lucide-react';
 
 type LockStatus = { hasPin: boolean; question?: string };
@@ -250,12 +251,15 @@ export function AppLockScreen({ onUnlock }: AppLockScreenProps) {
   );
 }
 
-export function AppLockGate({ children }: { children: React.ReactNode }) {
+export function AppLockGate({ children }: { children: ReactNode }) {
   const [unlocked, setUnlocked] = useState(false);
   const [checked, setChecked] = useState(false);
   useEffect(() => {
     if (!Capacitor.isNativePlatform()) { setUnlocked(true); setChecked(true); return; }
-    AppLock.getLockStatus().then((status) => { setUnlocked(!status.hasPin); setChecked(true); }).catch(() => setChecked(true));
+    void StatusBar.setOverlaysWebView({ overlay: false }).catch(() => undefined);
+    void StatusBar.setBackgroundColor({ color: '#0b110e' }).catch(() => undefined);
+    void StatusBar.setStyle({ style: Style.Dark }).catch(() => undefined);
+    AppLock.getLockStatus().then(() => { setUnlocked(false); setChecked(true); }).catch(() => setChecked(true));
   }, []);
   useEffect(() => {
     const onVisibility = () => { if (document.visibilityState === 'hidden' && checked && Capacitor.isNativePlatform()) setUnlocked(false); };
