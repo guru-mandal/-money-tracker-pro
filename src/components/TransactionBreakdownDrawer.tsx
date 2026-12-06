@@ -11,6 +11,7 @@ interface TransactionBreakdownDrawerProps {
   masked: boolean;
   onClose: () => void;
   onDelete: (txId: string) => void;
+  onEdit?: (transaction: Transaction) => void;
   onOpenLoan?: (loanId: string) => void;
 }
 
@@ -21,6 +22,7 @@ export const TransactionBreakdownDrawer: React.FC<TransactionBreakdownDrawerProp
   masked,
   onClose,
   onDelete,
+  onEdit,
   onOpenLoan,
 }) => {
   const [confirmingDelete, setConfirmingDelete] = useState(false);
@@ -182,6 +184,16 @@ export const TransactionBreakdownDrawer: React.FC<TransactionBreakdownDrawerProp
             </div>
           ) : null}
         </div>
+
+        {!confirmingDelete && transaction.type !== 'loan_received' && onEdit ? (
+          <button
+            type="button"
+            onClick={() => onEdit(transaction)}
+            className="w-full min-h-[48px] mb-2 rounded-2xl bg-emerald-400/10 border border-emerald-400/25 text-emerald-300 font-semibold text-sm flex items-center justify-center gap-2 hover:bg-emerald-400/15 transition-colors"
+          >
+            Edit Transaction
+          </button>
+        ) : null}
 
         {!confirmingDelete ? (
           <button
