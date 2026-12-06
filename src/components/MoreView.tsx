@@ -12,6 +12,8 @@ import {
   WALLET_OPTIONS,
 } from '../types/finance';
 import { CloudBackupPanel } from './CloudBackupPanel';
+import { CustomCategoryManager } from './CustomCategoryManager';
+import { CategoryIconName, CategoryItem } from '../types/finance';
 import { formatINR } from '../utils/format';
 
 interface MoreViewProps {
@@ -22,6 +24,9 @@ interface MoreViewProps {
     cashBalance: number;
   };
   transactionCount: number;
+  customCategories: CategoryItem[];
+  onUpdateCustomCategory: (id: string, updates: { name: string; icon: CategoryIconName; color: string }) => void;
+  onDeleteCustomCategory: (id: string) => void;
   loanCount: number;
   masked: boolean;
   onExportJson: () => string;
@@ -32,6 +37,9 @@ interface MoreViewProps {
 export const MoreView: React.FC<MoreViewProps> = ({
   accountBalances,
   transactionCount,
+  customCategories,
+  onUpdateCustomCategory,
+  onDeleteCustomCategory,
   loanCount,
   masked,
   onExportJson,
@@ -143,6 +151,7 @@ export const MoreView: React.FC<MoreViewProps> = ({
             </div>
           </section>
 
+          <CustomCategoryManager categories={customCategories} onUpdate={onUpdateCustomCategory} onDelete={onDeleteCustomCategory} />
           <CloudBackupPanel onExportJson={onExportJson} onImportJson={onImportJson} />
 
           {/* Reset All Data */}
