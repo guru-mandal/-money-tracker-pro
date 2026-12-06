@@ -1,6 +1,5 @@
 package com.mandal.moneytracker;
 
-import android.content.Context;
 import android.util.Base64;
 
 import android.security.keystore.KeyGenParameterSpec;
