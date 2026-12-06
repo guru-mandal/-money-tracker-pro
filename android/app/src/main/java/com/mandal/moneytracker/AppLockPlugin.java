@@ -154,7 +154,7 @@ public class AppLockPlugin extends Plugin {
             boolean answerOk = !answer.trim().isEmpty() && matches(answer.trim().toLowerCase(Locale.ROOT),
                 prefs().getString("answer_salt", null), prefs().getString("answer_hash", null));
             boolean ok = keyOk || answerOk;
-            if (ok) clearFailures(); else recordFailure();
+            if (ok) { clearFailures(); prefs().edit().putLong("identity_verified_until", System.currentTimeMillis() + 120000L).commit(); } else recordFailure();
             JSObject out = new JSObject(); out.put("ok", ok); out.put("lockedForMs", remainingLockoutMs()); call.resolve(out);
         } catch (Exception e) { call.reject("Recovery verification failed.", e); }
     }
