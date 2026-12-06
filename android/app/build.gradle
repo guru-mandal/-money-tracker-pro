@@ -16,8 +16,24 @@ android {
             ignoreAssetsPattern '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    def releaseSigningEnabled = System.getenv('MONEY_TRACKER_RELEASE_SIGNING') == 'true'
+
+    signingConfigs {
+        release {
+            if (releaseSigningEnabled) {
+                storeFile file(System.getenv('MONEY_TRACKER_KEYSTORE_FILE'))
+                storePassword System.getenv('MONEY_TRACKER_KEYSTORE_PASSWORD')
+                keyAlias System.getenv('MONEY_TRACKER_KEY_ALIAS')
+                keyPassword System.getenv('MONEY_TRACKER_KEY_PASSWORD')
+            }
+        }
+    }
+
     buildTypes {
         release {
+            if (releaseSigningEnabled) {
+                signingConfig signingConfigs.release
+            }
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }
