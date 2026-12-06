@@ -18,11 +18,19 @@ import com.getcapacitor.annotation.CapacitorPlugin;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
+import java.security.KeyStore;
+import java.nio.ByteBuffer;
 import java.security.SecureRandom;
 import java.util.Locale;
 import java.util.concurrent.Executor;
 
 import javax.crypto.SecretKeyFactory;
+import javax.crypto.Cipher;
+import javax.crypto.KeyGenerator;
+import javax.crypto.SecretKey;
+import javax.crypto.spec.GCMParameterSpec;
+import android.security.keystore.KeyGenParameterSpec;
+import android.security.keystore.KeyProperties;
 import javax.crypto.spec.PBEKeySpec;
 
 @CapacitorPlugin(name = "AppLock")
@@ -226,5 +234,77 @@ public class AppLockPlugin extends Plugin {
         prefs().edit().remove(key).commit();
         call.resolve();
     }
+
+
+    private static final String FINANCE_KEY_ALIAS = "money_tracker_finance_data_v1";
+
+    private SecretKey financeKey() throws Exception {
+        KeyStore keyStore = KeyStore.getInstance("AndroidKeyStore");
+        keyStore.load(null);
+        if (keyStore.containsAlias(FINANCE_KEY_ALIAS)) {
+            return (SecretKey) keyStore.getKey(FINANCE_KEY_ALIAS, null);
+        }
+        KeyGenerator generator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore");
+        generator.init(new KeyGenParameterSpec.Builder(FINANCE_KEY_ALIAS,
+            KeyProperties.PURPOSE_ENCRYPT | KeyProperties.PURPOSE_DECRYPT)
+            .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
+            .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
+            .setRandomizedEncryptionRequired(true)
+            .setKeySize(256)
+            .build());
+        return generator.generateKey();
+    }
+
+    @PluginMethod
+    public void encryptFinanceData(PluginCall call) {
+        String plaintext = call.getString("plaintext");
+        if (plaintext == null) { call.reject("Finance data is missing."); return; }
+        try {
+            Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
+            cipher.init(Cipher.ENCRYPT_MODE, financeKey());
+            cipher.updateAAD("com.mandal.moneytracker.finance.v1".getBytes(StandardCharsets.UTF_8));
+            byte[] encrypted = cipher.doFinal(plaintext.getBytes(StandardCharsets.UTF_8));
+            byte[] iv = cipher.getIV();
+            ByteBuffer payload = ByteBuffer.allocate(1 + iv.length + encrypted.length);
+            payload.put((byte) iv.length);
+            payload.put(iv);
+            payload.put(encrypted);
+            JSObject out = new JSObject();
+            out.put("ciphertext", "v1:" + Base64.encodeToString(payload.array(), Base64.NO_WRAP));
+            call.resolve(out);
+        } catch (Exception e) {
+            call.reject("Could not encrypt finance data with Android Keystore.", e);
+        }
+    }
+
+    @PluginMethod
+    public void decryptFinanceData(PluginCall call) {
+        String encoded = call.getString("ciphertext");
+        if (encoded == null || !encoded.startsWith("v1:")) {
+            call.reject("Encrypted finance data has an unsupported format."); return;
+        }
+        try {
+            byte[] payload = Base64.decode(encoded.substring(3), Base64.NO_WRAP);
+            ByteBuffer buffer = ByteBuffer.wrap(payload);
+            int ivLength = buffer.get() & 0xff;
+            if (ivLength != 12 || buffer.remaining() <= ivLength + 16) {
+                call.reject("Encrypted finance data is incomplete."); return;
+            }
+            byte[] iv = new byte[ivLength];
+            buffer.get(iv);
+            byte[] encrypted = new byte[buffer.remaining()];
+            buffer.get(encrypted);
+            Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
+            cipher.init(Cipher.DECRYPT_MODE, financeKey(), new GCMParameterSpec(128, iv));
+            cipher.updateAAD("com.mandal.moneytracker.finance.v1".getBytes(StandardCharsets.UTF_8));
+            byte[] plaintext = cipher.doFinal(encrypted);
+            JSObject out = new JSObject();
+            out.put("plaintext", new String(plaintext, StandardCharsets.UTF_8));
+            call.resolve(out);
+        } catch (Exception e) {
+            call.reject("Could not decrypt finance data. The secure key may be unavailable or the data may be damaged.", e);
+        }
+    }
+
 
 }
