@@ -45,11 +45,11 @@ function parsePersistedState(raw: string | null): PersistedState | null {
   try {
     const parsed = JSON.parse(raw) as Partial<PersistedState>;
     if (!parsed || !Array.isArray(parsed.transactions) || !Array.isArray(parsed.loans) ||
-        !Array.isArray(parsed.customCategories)) return null;
+        (parsed.customCategories !== undefined && !Array.isArray(parsed.customCategories))) return null;
     return {
       transactions: parsed.transactions,
       loans: parsed.loans,
-      customCategories: parsed.customCategories,
+      customCategories: Array.isArray(parsed.customCategories) ? parsed.customCategories : [],
       privacyMasked: Boolean(parsed.privacyMasked),
     };
   } catch {
