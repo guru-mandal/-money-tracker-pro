@@ -1,6 +1,10 @@
 import {
   BANK_ACCOUNTS,
+  CategoryIconName,
+  CategoryItem,
   CREDIT_CARDS,
+  DEFAULT_EXPENSE_CATEGORIES,
+  DEFAULT_INCOME_CATEGORIES,
   Transaction,
   WALLET_OPTIONS,
 } from '../types/finance';
@@ -80,14 +84,15 @@ export function calculateAccountBalances(transactions: Transaction[]) {
 }
 
 export function renameCustomCategory(
-  categories: import('../types/finance').CategoryItem[],
+  categories: CategoryItem[],
   transactions: Transaction[],
   categoryId: string,
-  updates: { name: string; icon: import('../types/finance').CategoryIconName; color: string },
-): { categories: import('../types/finance').CategoryItem[]; transactions: Transaction[] } | null {
+  updates: { name: string; icon: CategoryIconName; color: string },
+): { categories: CategoryItem[]; transactions: Transaction[] } | null {
   const target = categories.find((category) => category.id === categoryId);
   const name = updates.name.trim();
-  if (!target || !name || categories.some((category) =>
+  const defaults = target?.type === 'expense' ? DEFAULT_EXPENSE_CATEGORIES : DEFAULT_INCOME_CATEGORIES;
+  if (!target || !name || [...categories, ...defaults].some((category) =>
     category.id !== categoryId && category.type === target.type &&
     category.name.trim().toLowerCase() === name.toLowerCase())) return null;
   return {
@@ -103,6 +108,6 @@ export function renameCustomCategory(
 export function removeCustomCategory(
   categories: import('../types/finance').CategoryItem[],
   categoryId: string,
-): import('../types/finance').CategoryItem[] {
+): CategoryItem[] {
   return categories.filter((category) => category.id !== categoryId);
 }
