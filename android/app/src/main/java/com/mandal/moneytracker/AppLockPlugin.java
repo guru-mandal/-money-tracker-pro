@@ -137,7 +137,7 @@ public class AppLockPlugin extends Plugin {
         }
         try {
             boolean ok = matches(pin, prefs().getString("pin_salt", null), prefs().getString("pin_hash", null));
-            if (ok) clearFailures(); else recordFailure();
+            if (ok) { clearFailures(); prefs().edit().putLong("identity_verified_until", System.currentTimeMillis() + 120000L).commit(); } else recordFailure();
             JSObject out = new JSObject(); out.put("ok", ok); out.put("lockedForMs", remainingLockoutMs()); call.resolve(out);
         } catch (Exception e) { call.reject("PIN verification failed.", e); }
     }
@@ -163,10 +163,12 @@ public class AppLockPlugin extends Plugin {
     public void resetPin(PluginCall call) {
         String pin = call.getString("pin");
         if (!isValidPin(pin)) { call.reject("Enter a 6-digit PIN."); return; }
+        long verifiedUntil = prefs().getLong("identity_verified_until", 0L);
+        if (verifiedUntil < System.currentTimeMillis()) { call.reject("Identity verification is required before resetting the PIN."); return; }
         try {
             String salt = newSalt();
             prefs().edit().putString("pin_salt", salt).putString("pin_hash", hash(pin, salt))
-                .putInt("failed_attempts", 0).putLong("lockout_until", 0L).commit();
+                .putInt("failed_attempts", 0).putLong("lockout_until", 0L).remove("identity_verified_until").commit();
             call.resolve();
         } catch (Exception e) { call.reject("Could not reset PIN.", e); }
     }
