@@ -8,12 +8,13 @@ import {
 } from 'lucide-react';
 import {
   BANK_ACCOUNTS,
+  CategoryIconName,
+  CategoryItem,
   CREDIT_CARDS,
   WALLET_OPTIONS,
 } from '../types/finance';
 import { CloudBackupPanel } from './CloudBackupPanel';
 import { CustomCategoryManager } from './CustomCategoryManager';
-import { CategoryIconName, CategoryItem } from '../types/finance';
 import { formatINR } from '../utils/format';
 
 interface MoreViewProps {
