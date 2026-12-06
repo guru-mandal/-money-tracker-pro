@@ -174,10 +174,7 @@ export const MoreView: React.FC<MoreViewProps> = ({
                     onClick={() => {
                       onResetAll();
                       setConfirmResetStep(false);
-                      setStatusBanner({
-                        type: 'success',
-                        text: 'All local data has been reset.',
-                      });
+                      
                     }}
                     className="min-h-[44px] rounded-xl bg-rose-600 text-white text-xs font-bold"
                   >
