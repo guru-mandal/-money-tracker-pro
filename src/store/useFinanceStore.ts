@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { decryptFinanceData, encryptFinanceData, isNativeFinanceStorage } from '../utils/capacitorBridge';
 import {
   BANK_ACCOUNTS,
   CategoryIconName,
@@ -25,6 +26,8 @@ import {
 
 const STORAGE_KEY = 'money_tracker_v1_data';
 const PREVIOUS_STORAGE_KEY = 'money_tracker_v1_data_previous';
+const ENCRYPTED_STORAGE_KEY = 'money_tracker_v1_data_encrypted';
+const ENCRYPTED_PREVIOUS_STORAGE_KEY = 'money_tracker_v1_data_encrypted_previous';
 
 interface PersistedState {
   transactions: Transaction[];
@@ -107,20 +110,89 @@ export interface AddLoanInput {
 }
 
 export function useFinanceStore() {
-  const [state, setState] = useState<PersistedState>(loadFromStorage);
+  const [state, setState] = useState<PersistedState>(EMPTY_STATE);
+  const [isHydrated, setIsHydrated] = useState(false);
+  const [storageError, setStorageError] = useState('');
+  const writeSequence = useRef(0);
 
   useEffect(() => {
+    let active = true;
+    const hydrate = async () => {
+      try {
+        if (isNativeFinanceStorage()) {
+          const encrypted = localStorage.getItem(ENCRYPTED_STORAGE_KEY);
+          const encryptedPrevious = localStorage.getItem(ENCRYPTED_PREVIOUS_STORAGE_KEY);
+          if (encrypted) {
+            try {
+              const parsed = parsePersistedState(await decryptFinanceData(encrypted));
+              if (!parsed) throw new Error('Encrypted finance data has an invalid structure.');
+              if (active) setState(parsed);
+            } catch (primaryError) {
+              if (!encryptedPrevious) throw primaryError;
+              const fallback = parsePersistedState(await decryptFinanceData(encryptedPrevious));
+              if (!fallback) throw primaryError;
+              if (active) {
+                setState(fallback);
+                localStorage.setItem(ENCRYPTED_STORAGE_KEY, encryptedPrevious);
+              }
+            }
+          } else {
+            const legacy = parsePersistedState(localStorage.getItem(STORAGE_KEY)) ||
+              parsePersistedState(localStorage.getItem(PREVIOUS_STORAGE_KEY));
+            if (legacy) {
+              const ciphertext = await encryptFinanceData(JSON.stringify(legacy));
+              if (!active) return;
+              localStorage.setItem(ENCRYPTED_STORAGE_KEY, ciphertext);
+              localStorage.removeItem(STORAGE_KEY);
+              localStorage.removeItem(PREVIOUS_STORAGE_KEY);
+              setState(legacy);
+            } else if (localStorage.getItem(STORAGE_KEY) || localStorage.getItem(PREVIOUS_STORAGE_KEY)) {
+              throw new Error('Old finance data could not be read. Existing files were kept untouched.');
+            }
+          }
+        } else {
+          setState(loadFromStorage());
+        }
+        if (active) setIsHydrated(true);
+      } catch (error) {
+        if (active) setStorageError(error instanceof Error ? error.message : 'Secure finance storage is unavailable.');
+      }
+    };
+    void hydrate();
+    return () => { active = false; };
+  }, []);
+
+  useEffect(() => {
+    if (!isHydrated || storageError) return;
+    const snapshot = JSON.stringify(state);
+    if (isNativeFinanceStorage()) {
+      const sequence = ++writeSequence.current;
+      void encryptFinanceData(snapshot).then((ciphertext) => {
+        if (sequence !== writeSequence.current) return;
+        const previous = localStorage.getItem(ENCRYPTED_STORAGE_KEY);
+        if (previous && previous !== ciphertext) {
+          localStorage.setItem(ENCRYPTED_PREVIOUS_STORAGE_KEY, previous);
+        }
+        localStorage.setItem(ENCRYPTED_STORAGE_KEY, ciphertext);
+        localStorage.removeItem(STORAGE_KEY);
+        localStorage.removeItem(PREVIOUS_STORAGE_KEY);
+      }).catch((error) => {
+        if (sequence === writeSequence.current) {
+          setStorageError(error instanceof Error ? error.message : 'Could not save encrypted finance data.');
+        }
+      });
+      return;
+    }
     try {
-      const nextSnapshot = JSON.stringify(state);
       const previousSnapshot = localStorage.getItem(STORAGE_KEY);
-      if (previousSnapshot && previousSnapshot !== nextSnapshot) {
+      if (previousSnapshot && previousSnapshot !== snapshot) {
         localStorage.setItem(PREVIOUS_STORAGE_KEY, previousSnapshot);
       }
-      localStorage.setItem(STORAGE_KEY, nextSnapshot);
+      localStorage.setItem(STORAGE_KEY, snapshot);
     } catch {
-      // Keep the in-memory session usable if device storage is full or unavailable.
+      setStorageError('Local storage is full or unavailable. Export a backup before continuing.');
     }
-  }, [state]);
+  }, [state, isHydrated, storageError]);
 
   const expenseCategories = useMemo(
     () => [
@@ -165,6 +237,34 @@ export function useFinanceStore() {
     },
     [],
   );
+
+  const updateCustomCategory = useCallback((
+    categoryId: string,
+    updates: { name: string; icon: CategoryIconName; color: string },
+  ) => {
+    const name = updates.name.trim();
+    if (!name) return;
+    setState((prev) => {
+      const target = prev.customCategories.find((category) => category.id === categoryId);
+      if (!target || prev.customCategories.some((category) =>
+        category.id !== categoryId && category.type === target.type &&
+        category.name.trim().toLowerCase() === name.toLowerCase())) return prev;
+      return {
+        ...prev,
+        customCategories: prev.customCategories.map((category) =>
+          category.id === categoryId ? { ...category, name, icon: updates.icon, color: updates.color } : category),
+        transactions: prev.transactions.map((tx) =>
+          tx.categoryId === categoryId ? { ...tx, categoryName: name } : tx),
+      };
+    });
+  }, []);
+
+  const deleteCustomCategory = useCallback((categoryId: string) => {
+    setState((prev) => ({
+      ...prev,
+      customCategories: prev.customCategories.filter((category) => category.id !== categoryId),
+    }));
+  }, []);
 
   const addTransaction = useCallback((input: AddTransactionInput): Transaction => {
     const newTx: Transaction = {
@@ -521,6 +621,8 @@ export function useFinanceStore() {
     try {
       localStorage.removeItem(STORAGE_KEY);
       localStorage.removeItem(PREVIOUS_STORAGE_KEY);
+      localStorage.removeItem(ENCRYPTED_STORAGE_KEY);
+      localStorage.removeItem(ENCRYPTED_PREVIOUS_STORAGE_KEY);
     } catch {
       // ignore
     }
@@ -623,6 +725,9 @@ export function useFinanceStore() {
   );
 
   return {
+    isHydrated,
+    storageError,
+    customCategories: state.customCategories,
     transactions: sortedTransactions,
     loans: state.loans,
     expenseCategories,
@@ -635,6 +740,8 @@ export function useFinanceStore() {
     accountBalances,
     togglePrivacyMask,
     addCustomCategory,
+    updateCustomCategory,
+    deleteCustomCategory,
     addTransaction,
     updateTransaction,
     deleteTransaction,
