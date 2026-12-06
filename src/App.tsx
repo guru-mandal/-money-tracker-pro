@@ -19,13 +19,14 @@ import { MoreView } from './components/MoreView';
 import { QuickAddSheet } from './components/QuickAddSheet';
 import { TransactionBreakdownDrawer } from './components/TransactionBreakdownDrawer';
 import { useFinanceStore } from './store/useFinanceStore';
+import { AppLockGate } from './components/AppLockScreen';
 import { MainTab, PendingEmiPaymentContext, Transaction } from './types/finance';
 import {
   configureNativeStatusBar,
   subscribeAndroidBackButton,
 } from './utils/capacitorBridge';
 
-export default function App() {
+function FinanceApp() {
   const store = useFinanceStore();
 
   const [activeTab, setActiveTab] = useState<MainTab>('home');
@@ -401,4 +402,9 @@ export default function App() {
       />
     </div>
   );
+}
+
+
+export default function App() {
+  return <AppLockGate><FinanceApp /></AppLockGate>;
 }
