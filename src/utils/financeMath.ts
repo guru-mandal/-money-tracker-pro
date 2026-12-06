@@ -78,3 +78,31 @@ export function calculateAccountBalances(transactions: Transaction[]) {
   }
   return { banks, wallets, creditCards, cashBalance };
 }
+
+export function renameCustomCategory(
+  categories: import('../types/finance').CategoryItem[],
+  transactions: Transaction[],
+  categoryId: string,
+  updates: { name: string; icon: import('../types/finance').CategoryIconName; color: string },
+): { categories: import('../types/finance').CategoryItem[]; transactions: Transaction[] } | null {
+  const target = categories.find((category) => category.id === categoryId);
+  const name = updates.name.trim();
+  if (!target || !name || categories.some((category) =>
+    category.id !== categoryId && category.type === target.type &&
+    category.name.trim().toLowerCase() === name.toLowerCase())) return null;
+  return {
+    categories: categories.map((category) => category.id === categoryId
+      ? { ...category, name, icon: updates.icon, color: updates.color }
+      : category),
+    transactions: transactions.map((tx) => tx.categoryId === categoryId
+      ? { ...tx, categoryName: name }
+      : tx),
+  };
+}
+
+export function removeCustomCategory(
+  categories: import('../types/finance').CategoryItem[],
+  categoryId: string,
+): import('../types/finance').CategoryItem[] {
+  return categories.filter((category) => category.id !== categoryId);
+}
