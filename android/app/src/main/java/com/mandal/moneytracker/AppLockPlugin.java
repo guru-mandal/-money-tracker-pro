@@ -197,4 +197,34 @@ public class AppLockPlugin extends Plugin {
             .build();
         prompt.authenticate(info);
     }
+    @PluginMethod
+    public void getSecureValue(PluginCall call) {
+        String key = call.getString("key", "");
+        if (!key.startsWith("backup_")) { call.reject("Invalid secure setting key."); return; }
+        JSObject out = new JSObject();
+        out.put("value", prefs().getString(key, ""));
+        call.resolve(out);
+    }
+
+    @PluginMethod
+    public void setSecureValue(PluginCall call) {
+        String key = call.getString("key", "");
+        String value = call.getString("value", "");
+        if (!key.startsWith("backup_") || value.length() > 20000) {
+            call.reject("Invalid secure setting."); return;
+        }
+        if (!prefs().edit().putString(key, value).commit()) {
+            call.reject("Could not securely save setting."); return;
+        }
+        call.resolve();
+    }
+
+    @PluginMethod
+    public void removeSecureValue(PluginCall call) {
+        String key = call.getString("key", "");
+        if (!key.startsWith("backup_")) { call.reject("Invalid secure setting key."); return; }
+        prefs().edit().remove(key).commit();
+        call.resolve();
+    }
+
 }
