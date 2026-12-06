@@ -6,6 +6,8 @@ import android.os.Build;
 import android.util.Base64;
 
 import androidx.biometric.BiometricPrompt;
+import androidx.security.crypto.EncryptedSharedPreferences;
+import androidx.security.crypto.MasterKey;
 import androidx.core.content.ContextCompat;
 
 import com.getcapacitor.JSObject;
@@ -31,7 +33,7 @@ public class AppLockPlugin extends Plugin {
     private SharedPreferences prefs;
 
     private SharedPreferences prefs() {
-        if (prefs == null) prefs = getContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        if (prefs == null) {\n            try {\n                MasterKey masterKey = new MasterKey.Builder(getContext())\n                    .setKeyScheme(MasterKey.KeyScheme.AES256_GCM).build();\n                prefs = EncryptedSharedPreferences.create(getContext(), PREFS, masterKey,\n                    EncryptedSharedPreferences.PrefKeyEncryptionScheme.AES256_SIV,\n                    EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM);\n            } catch (Exception e) {\n                throw new IllegalStateException("Secure app-lock storage is unavailable.", e);\n            }\n        }
         return prefs;
     }
 
