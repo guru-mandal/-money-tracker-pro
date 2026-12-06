@@ -40,20 +40,37 @@ const EMPTY_STATE: PersistedState = {
   privacyMasked: false,
 };
 
-function loadFromStorage(): PersistedState {
+function parsePersistedState(raw: string | null): PersistedState | null {
+  if (!raw) return null;
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return EMPTY_STATE;
     const parsed = JSON.parse(raw) as Partial<PersistedState>;
+    if (!parsed || !Array.isArray(parsed.transactions) || !Array.isArray(parsed.loans) ||
+        !Array.isArray(parsed.customCategories)) return null;
     return {
-      transactions: Array.isArray(parsed.transactions) ? parsed.transactions : [],
-      loans: Array.isArray(parsed.loans) ? parsed.loans : [],
-      customCategories: Array.isArray(parsed.customCategories) ? parsed.customCategories : [],
+      transactions: parsed.transactions,
+      loans: parsed.loans,
+      customCategories: parsed.customCategories,
       privacyMasked: Boolean(parsed.privacyMasked),
     };
   } catch {
-    return EMPTY_STATE;
+    return null;
   }
+}
+
+function loadFromStorage(): PersistedState {
+  try {
+    const current = parsePersistedState(localStorage.getItem(STORAGE_KEY));
+    if (current) return current;
+    const previousRaw = localStorage.getItem(PREVIOUS_STORAGE_KEY);
+    const previous = parsePersistedState(previousRaw);
+    if (previous) {
+      localStorage.setItem(STORAGE_KEY, previousRaw as string);
+      return previous;
+    }
+  } catch {
+    // Storage may be unavailable in private browsing or when device space is exhausted.
+  }
+  return EMPTY_STATE;
 }
 
 export interface AddTransactionInput {
@@ -495,6 +512,7 @@ export function useFinanceStore() {
     setState(EMPTY_STATE);
     try {
       localStorage.removeItem(STORAGE_KEY);
+      localStorage.removeItem(PREVIOUS_STORAGE_KEY);
     } catch {
       // ignore
     }
