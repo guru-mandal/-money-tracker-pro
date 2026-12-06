@@ -99,7 +99,7 @@ export const CloudBackupPanel: React.FC<BackupPanelProps> = ({ onExportJson, onI
       const raw = onExportJson();
       inspectBackup(raw);
       const body = JSON.stringify({
-        description: 'Money Tracker private offline backup',
+        description: 'Money Tracker unlisted Secret Gist backup',
         public: false,
         files: { 'money-tracker-backup.json': { content: raw } },
       });
@@ -170,6 +170,7 @@ export const CloudBackupPanel: React.FC<BackupPanelProps> = ({ onExportJson, onI
     const file = event.target.files?.[0];
     if (!file) return;
     if (!file.name.toLowerCase().endsWith('.json')) { notify('Please select a .json backup file.', true); event.target.value = ''; return; }
+    if (file.size > 25 * 1024 * 1024) { notify('Backup file is too large. Maximum supported size is 25 MB.', true); event.target.value = ''; return; }
     const reader = new FileReader();
     reader.onload = () => {
       try {
