@@ -279,6 +279,14 @@ export function useFinanceStore() {
       const target = prev.transactions.find((t) => t.id === txId);
       if (!target) return prev;
 
+      if (target.type === 'loan_received' && target.linkedLoanId) {
+        return {
+          ...prev,
+          loans: prev.loans.filter((loan) => loan.id !== target.linkedLoanId),
+          transactions: prev.transactions.filter((tx) => tx.linkedLoanId !== target.linkedLoanId),
+        };
+      }
+
       const nextTransactions = prev.transactions.filter((t) => t.id !== txId);
       let nextLoans = prev.loans;
 
@@ -583,12 +591,18 @@ export function useFinanceStore() {
 
     for (const tx of state.transactions) {
       const isCredit = tx.type === 'income' || tx.type === 'loan_received';
-      if (tx.paymentMethod === 'Cash') {
+      if (tx.categoryId === 'exp_credit_card_bill' && tx.creditCardName) {
+        // A bill payment reduces the selected card's outstanding spend and debits its funding source.
+        creditCards[tx.creditCardName] = (creditCards[tx.creditCardName] || 0) - tx.amount;
+        if (tx.paymentMethod === 'Cash') cashBalance -= tx.amount;
+        else if (tx.paymentMethod === 'Wallet' && tx.walletName) wallets[tx.walletName] = (wallets[tx.walletName] || 0) - tx.amount;
+        else if (tx.bankAccount) banks[tx.bankAccount] = (banks[tx.bankAccount] || 0) - tx.amount;
+      } else if (tx.paymentMethod === 'Cash') {
         cashBalance += isCredit ? tx.amount : -tx.amount;
       } else if (tx.paymentMethod === 'Wallet' && tx.walletName) {
         wallets[tx.walletName] = (wallets[tx.walletName] || 0) + (isCredit ? tx.amount : -tx.amount);
       } else if (tx.paymentMethod === 'Credit Card' && tx.creditCardName) {
-        // Track credit card spend as positive amount spent
+        // Card purchases increase the outstanding amount.
         creditCards[tx.creditCardName] = (creditCards[tx.creditCardName] || 0) + tx.amount;
       } else if (tx.bankAccount) {
         banks[tx.bankAccount] = (banks[tx.bankAccount] || 0) + (isCredit ? tx.amount : -tx.amount);
