@@ -545,7 +545,8 @@ export function useFinanceStore() {
         if (getMonthKeyFromISO(tx.date) === currentMonth) {
           monthCredits += tx.amount;
         }
-      } else {
+      } else if (tx.categoryId !== 'exp_credit_card_bill') {
+        // Paying a card bill is a transfer against an existing card liability, not a second expense.
         totalDebits += tx.amount;
         if (getMonthKeyFromISO(tx.date) === currentMonth) {
           monthDebits += tx.amount;
@@ -568,7 +569,7 @@ export function useFinanceStore() {
         if (getMonthKeyFromISO(tx.date) !== monthKey) continue;
         if (tx.type === 'income' || tx.type === 'loan_received') {
           credit += tx.amount;
-        } else {
+        } else if (tx.categoryId !== 'exp_credit_card_bill') {
           debit += tx.amount;
         }
       }
