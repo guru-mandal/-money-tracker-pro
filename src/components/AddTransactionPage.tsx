@@ -95,7 +95,7 @@ export const AddTransactionPage: React.FC<AddTransactionPageProps> = ({
   }, [pendingEmiContext]);
 
   const handleTypeSwitch = (nextType: 'expense' | 'income') => {
-    if (pendingEmiContext && nextType === 'income') return;
+    if ((pendingEmiContext || initialTransaction?.linkedInstallmentId) && nextType === 'income') return;
     setTxType(nextType);
     const list = nextType === 'expense' ? expenseCategories : incomeCategories;
     setSelectedCategoryId(nextType === 'expense' ? '' : list[0]?.id || '');
@@ -219,12 +219,12 @@ export const AddTransactionPage: React.FC<AddTransactionPageProps> = ({
             </button>
             <button
               type="button"
-              disabled={Boolean(pendingEmiContext)}
+              disabled={Boolean(pendingEmiContext || initialTransaction?.linkedInstallmentId)}
               onClick={() => handleTypeSwitch('income')}
               className={`min-h-[42px] rounded-xl text-xs font-bold transition-colors ${
                 txType === 'income'
                   ? 'bg-emerald-400 text-[#0b110e]'
-                  : pendingEmiContext
+                  : pendingEmiContext || initialTransaction?.linkedInstallmentId
                   ? 'text-slate-600 cursor-not-allowed'
                   : 'text-slate-400 hover:text-slate-200'
               }`}
