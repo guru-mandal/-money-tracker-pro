@@ -105,6 +105,7 @@ public class AppLockPlugin extends Plugin {
         String recoveryKey = call.getString("recoveryKey");
         String question = call.getString("question");
         String answer = call.getString("answer");
+        if (prefs().contains("pin_hash")) { call.reject("A PIN is already configured. Verify identity before resetting it."); return; }
         if (!isValidPin(pin) || recoveryKey == null || recoveryKey.length() < 12 ||
             question == null || question.trim().isEmpty() || answer == null || answer.trim().length() < 2) {
             call.reject("PIN, recovery key, security question and answer are required.");
@@ -176,6 +177,7 @@ public class AppLockPlugin extends Plugin {
         Executor executor = ContextCompat.getMainExecutor(getContext());
         BiometricPrompt prompt = new BiometricPrompt(getActivity(), executor, new BiometricPrompt.AuthenticationCallback() {
             @Override public void onAuthenticationSucceeded(BiometricPrompt.AuthenticationResult result) {
+                prefs().edit().putLong("identity_verified_until", System.currentTimeMillis() + 120000L).commit();
                 JSObject out = new JSObject(); out.put("ok", true); call.resolve(out);
             }
             @Override public void onAuthenticationError(int code, CharSequence message) {
