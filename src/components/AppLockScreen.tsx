@@ -231,11 +231,11 @@ export function AppLockScreen({ onUnlock }: AppLockScreenProps) {
             <h2 id="recovery-title">Verify Identity to Reset PIN</h2>
             {!verified ? (
               <>
-                <p>Authenticate before setting a new PIN. Your finance data cannot be reset from this screen.</p>
+                <p>Verify with your device biometrics, or enter both your saved recovery key and security answer. Your finance data cannot be reset from this screen.</p>
                 <button type="button" className="app-unlock-button" disabled={busy} onClick={() => void (async () => { setBusy(true); try { const result = await AppLock.authenticateBiometric(); if (result?.ok !== true) throw new Error('Authentication was not confirmed.'); setVerified(true); setMessage('Identity verified. Set your new PIN below.'); } catch { setMessage('Biometric/device verification was cancelled. Use your recovery key or security answer below.'); } finally { setBusy(false); } })()}><Fingerprint size={19}/> Verify with fingerprint / device lock</button>
                 <div className="app-sheet-divider"><span>OR USE OFFLINE RECOVERY</span></div>
                 <p className="app-recovery-question">{question || 'Your saved security question'}</p>
-                <input className="app-recovery-input" value={recoveryKeyInput} onChange={(e) => setRecoveryKeyInput(e.target.value)} placeholder="16-character master recovery key" autoComplete="off" />
+                <input className="app-recovery-input" value={recoveryKeyInput} onChange={(e) => setRecoveryKeyInput(e.target.value)} placeholder="Saved master recovery key (XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX)" autoComplete="off" />
                 <input className="app-recovery-input" value={recoveryAnswerInput} onChange={(e) => setRecoveryAnswerInput(e.target.value)} placeholder="Answer to your security question" autoComplete="off" />
                 <button type="button" className="app-secondary-button" disabled={busy || !recoveryKeyInput.trim() || !recoveryAnswerInput.trim()} onClick={() => void verifyRecovery()}>{busy ? 'Verifying…' : 'Verify both recovery factors'}</button>
               </>
@@ -262,7 +262,7 @@ export function AppLockGate({ children }: { children: ReactNode }) {
     if (!Capacitor.isNativePlatform()) { setUnlocked(true); setChecked(true); return; }
     void StatusBar.setOverlaysWebView({ overlay: false }).catch(() => undefined);
     void StatusBar.setBackgroundColor({ color: '#0b110e' }).catch(() => undefined);
-    void StatusBar.setStyle({ style: Style.Dark }).catch(() => undefined);
+    void StatusBar.setStyle({ style: Style.Light }).catch(() => undefined);
     AppLock.getLockStatus().then(() => { setUnlocked(false); setChecked(true); }).catch(() => setChecked(true));
   }, []);
   useEffect(() => {
