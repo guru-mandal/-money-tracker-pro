@@ -1,0 +1,237 @@
+import React, { useEffect, useRef, useState } from 'react';
+import { Cloud, Download, FileJson, KeyRound, ShieldCheck, Upload } from 'lucide-react';
+import { exportJsonBackupNativeOrWeb, getBackupSecureValue, setBackupSecureValue } from '../utils/capacitorBridge';
+import { getTodayISO } from '../utils/format';
+
+interface BackupPanelProps {
+  onExportJson: () => string;
+  onImportJson: (raw: string) => { ok: boolean; message: string };
+}
+
+interface BackupShape {
+  version: number;
+  transactions: unknown[];
+  loans: Array<{ installments?: Array<{ status?: string }> }>;
+  customCategories: unknown[];
+}
+
+function inspectBackup(raw: string): { data: BackupShape; summary: string } {
+  const parsed = JSON.parse(raw) as Partial<BackupShape>;
+  if (!parsed || !Number.isInteger(parsed.version) || !Array.isArray(parsed.transactions) ||
+      !Array.isArray(parsed.loans) || !Array.isArray(parsed.customCategories)) {
+    throw new Error('Invalid backup file. Required transactions, loans and categories are missing.');
+  }
+  if (parsed.transactions.length > 100000 || parsed.loans.length > 10000 || parsed.customCategories.length > 1000) {
+    throw new Error('Backup contains an unexpected amount of data.');
+  }
+  const data = parsed as BackupShape;
+  const activeLoans = data.loans.filter((loan) => Array.isArray(loan.installments) &&
+    loan.installments.some((item) => item.status !== 'paid')).length;
+  return { data, summary: `Found ${data.transactions.length} Transactions & ${activeLoans} Active Loans · ${data.customCategories.length} Custom Categories` };
+}
+
+function formatBackupDate(value: string): string {
+  return new Date(value).toLocaleString('en-IN', {
+    day: '2-digit', month: 'short', year: 'numeric',
+    hour: '2-digit', minute: '2-digit', hour12: true,
+  });
+}
+
+export const CloudBackupPanel: React.FC<BackupPanelProps> = ({ onExportJson, onImportJson }) => {
+  const fileRef = useRef<HTMLInputElement | null>(null);
+  const [token, setToken] = useState('');
+  const [gistId, setGistId] = useState('');
+  const [lastBackedUp, setLastBackedUp] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState('');
+  const [error, setError] = useState(false);
+  const [pendingRestore, setPendingRestore] = useState<{ raw: string; summary: string } | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    void Promise.all([
+      getBackupSecureValue('backup_github_token'),
+      getBackupSecureValue('backup_gist_id'),
+    ]).then(([savedToken, savedGist]) => {
+      if (!active) return;
+      setToken(savedToken);
+      setGistId(savedGist);
+      setLastBackedUp(localStorage.getItem('money_tracker_last_cloud_backup') || '');
+    }).catch(() => {
+      if (active) { setError(true); setMessage('Could not read encrypted backup settings on this device.'); }
+    });
+    return () => { active = false; };
+  }, []);
+
+  const notify = (text: string, isError = false) => { setMessage(text); setError(isError); };
+
+  const saveCredentials = async () => {
+    if (!token.trim()) throw new Error('Enter a GitHub Personal Access Token with gist scope.');
+    await setBackupSecureValue('backup_github_token', token.trim());
+    await setBackupSecureValue('backup_gist_id', gistId.trim());
+  };
+
+  const githubRequest = async (url: string, init: RequestInit = {}) => {
+    const response = await fetch(url, {
+      ...init,
+      headers: {
+        Accept: 'application/vnd.github+json',
+        Authorization: `Bearer ${token.trim()}`,
+        'X-GitHub-Api-Version': '2022-11-28',
+        ...(init.headers || {}),
+      },
+    });
+    if (!response.ok) {
+      const detail = await response.text();
+      if (response.status === 401 || response.status === 403) throw new Error('GitHub token invalid, expired, or missing gist permission.');
+      if (response.status === 404) throw new Error('Secret Gist not found or token has no access.');
+      throw new Error(`GitHub error (${response.status}): ${detail.slice(0, 220)}`);
+    }
+    return response.json();
+  };
+
+  const backupToCloud = async () => {
+    setBusy(true); notify('');
+    try {
+      await saveCredentials();
+      const raw = onExportJson();
+      inspectBackup(raw);
+      const body = JSON.stringify({
+        description: 'Money Tracker private offline backup',
+        public: false,
+        files: { 'money-tracker-backup.json': { content: raw } },
+      });
+      let result: { id: string; public: boolean };
+      if (gistId.trim()) {
+        const existing = await githubRequest(`https://api.github.com/gists/${encodeURIComponent(gistId.trim())}`) as { public: boolean };
+        if (existing.public) throw new Error('This Gist is public. Use a Secret Gist ID to protect your financial data.');
+        result = await githubRequest(`https://api.github.com/gists/${encodeURIComponent(gistId.trim())}`, {
+          method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body,
+        }) as { id: string; public: boolean };
+      } else {
+        result = await githubRequest('https://api.github.com/gists', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' }, body,
+        }) as { id: string; public: boolean };
+      }
+      if (result.public) throw new Error('GitHub returned a public Gist. Backup cancelled for your privacy.');
+      setGistId(result.id);
+      await setBackupSecureValue('backup_gist_id', result.id);
+      const now = new Date().toISOString();
+      setLastBackedUp(now);
+      localStorage.setItem('money_tracker_last_cloud_backup', now);
+      notify(`Cloud backup successful · Last Backed Up: ${formatBackupDate(now)}`);
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Cloud backup failed.', true);
+    } finally { setBusy(false); }
+  };
+
+  const fetchCloudBackup = async () => {
+    setBusy(true); notify('');
+    try {
+      await saveCredentials();
+      if (!gistId.trim()) throw new Error('Enter your Secret Gist ID or create the first backup.');
+      const gist = await githubRequest(`https://api.github.com/gists/${encodeURIComponent(gistId.trim())}`) as {
+        public: boolean;
+        files: Record<string, { content?: string; raw_url?: string; truncated?: boolean }>;
+      };
+      if (gist.public) throw new Error('This Gist is public. Restore is blocked to protect your financial data.');
+      const file = gist.files['money-tracker-backup.json'] || Object.values(gist.files).find((item) => item.raw_url);
+      if (!file) throw new Error('No Money Tracker JSON backup found in this Gist.');
+      let raw = file.content || '';
+      if (file.truncated && file.raw_url) {
+        const response = await fetch(file.raw_url, { headers: { Authorization: `Bearer ${token.trim()}` } });
+        if (!response.ok) throw new Error('Could not download the complete Gist backup.');
+        raw = await response.text();
+      }
+      const inspected = inspectBackup(raw);
+      setPendingRestore({ raw, summary: inspected.summary });
+      notify('Review the backup preview below, then confirm restore.');
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Could not restore cloud backup.', true);
+    } finally { setBusy(false); }
+  };
+
+  const confirmRestore = () => {
+    if (!pendingRestore) return;
+    const result = onImportJson(pendingRestore.raw);
+    notify(result.message, !result.ok);
+    if (result.ok) setPendingRestore(null);
+  };
+
+  const handleExport = async () => {
+    const filename = `money-tracker-backup-${getTodayISO()}.json`;
+    const result = await exportJsonBackupNativeOrWeb(onExportJson(), filename);
+    notify(result.message, !result.success);
+  };
+
+  const handleFile = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    if (!file.name.toLowerCase().endsWith('.json')) { notify('Please select a .json backup file.', true); event.target.value = ''; return; }
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const raw = typeof reader.result === 'string' ? reader.result : '';
+        const inspected = inspectBackup(raw);
+        setPendingRestore({ raw, summary: inspected.summary });
+        notify('Review the backup preview below, then confirm restore.');
+      } catch (err) { notify(err instanceof Error ? err.message : 'Invalid backup file.', true); }
+    };
+    reader.onerror = () => notify('Could not read the selected file.', true);
+    reader.readAsText(file);
+    event.target.value = '';
+  };
+
+  return (
+    <div className="space-y-4">
+      <section className="glass-card rounded-3xl p-4 space-y-3">
+        <div className="flex items-center gap-2">
+          <Cloud className="w-4 h-4 text-emerald-400" />
+          <h3 className="text-xs font-semibold tracking-wider text-emerald-300 uppercase">Cloud Backup (GitHub Gist)</h3>
+        </div>
+        <p className="text-xs leading-relaxed text-slate-400">Create a private Secret Gist for your complete Money Tracker snapshot. Your token stays on this device and is encrypted on Android.</p>
+        <label className="block space-y-1.5">
+          <span className="text-xs font-medium text-slate-300">GitHub Personal Access Token (gist scope)</span>
+          <input type="password" autoComplete="off" value={token} onChange={(e) => setToken(e.target.value)} placeholder="ghp_••••••••••••••••" className="w-full rounded-xl border border-emerald-400/20 bg-[#0b110e] px-3 py-3 text-sm text-white outline-none focus:border-emerald-400/60" />
+        </label>
+        <label className="block space-y-1.5">
+          <span className="text-xs font-medium text-slate-300">Secret Gist ID</span>
+          <input value={gistId} onChange={(e) => setGistId(e.target.value)} placeholder="Auto-created on first backup" className="w-full rounded-xl border border-emerald-400/20 bg-[#0b110e] px-3 py-3 text-sm text-white outline-none focus:border-emerald-400/60" />
+        </label>
+        <div className="grid grid-cols-2 gap-2">
+          <button type="button" disabled={busy || !token.trim()} onClick={() => void backupToCloud()} className="min-h-[46px] rounded-xl bg-emerald-400 px-2 text-xs font-bold text-[#0b110e] disabled:opacity-40">Backup Now to Cloud</button>
+          <button type="button" disabled={busy || !token.trim() || !gistId.trim()} onClick={() => void fetchCloudBackup()} className="min-h-[46px] rounded-xl border border-emerald-400/25 bg-white/[0.06] px-2 text-xs font-semibold text-white disabled:opacity-40">Restore from Cloud</button>
+        </div>
+        {lastBackedUp ? <p className="text-[11px] text-emerald-300">Last Backed Up: {formatBackupDate(lastBackedUp)}</p> : null}
+        <p className="text-[10px] text-slate-500">Use a fine-grained or classic GitHub token with only the gist permission. Secret Gists are unlisted, not end-to-end encrypted; anyone with the Gist URL and access may view its contents.</p>
+      </section>
+
+      <section className="glass-card rounded-3xl p-4 space-y-3">
+        <div className="flex items-center gap-2">
+          <ShieldCheck className="w-4 h-4 text-emerald-400" />
+          <h3 className="text-xs font-semibold tracking-wider text-emerald-300 uppercase">Offline JSON Backup</h3>
+        </div>
+        <p className="text-xs text-slate-400">Export all transactions, loans, EMI payment history and custom categories, or import a backup from your device.</p>
+        <div className="grid grid-cols-2 gap-2">
+          <button type="button" onClick={() => void handleExport()} className="min-h-[46px] rounded-xl bg-emerald-400 text-xs font-bold text-[#0b110e] flex items-center justify-center gap-2"><Download size={16}/> Export Backup File (.json)</button>
+          <button type="button" onClick={() => fileRef.current?.click()} className="min-h-[46px] rounded-xl border border-emerald-400/25 bg-white/[0.06] text-xs font-semibold text-white flex items-center justify-center gap-2"><Upload size={16}/> Import Backup File (.json)</button>
+          <input ref={fileRef} type="file" accept=".json,application/json" onChange={handleFile} className="hidden" />
+        </div>
+      </section>
+
+      {message ? <div role="status" className={`rounded-2xl border p-3 text-xs ${error ? 'border-rose-400/25 bg-rose-500/10 text-rose-300' : 'border-emerald-400/25 bg-emerald-500/10 text-emerald-300'}`}>{message}</div> : null}
+
+      {pendingRestore ? (
+        <section className="glass-card rounded-3xl border border-amber-300/25 p-4 space-y-3">
+          <div className="flex items-center gap-2 text-amber-200"><FileJson size={18}/><h3 className="text-sm font-bold">Confirm Backup Restore</h3></div>
+          <p className="text-xs text-slate-200">{pendingRestore.summary}</p>
+          <p className="text-[11px] text-slate-400">Restoring replaces the current transactions, loans, EMI schedules and custom categories on this device. Export your current data first if you may need it.</p>
+          <div className="grid grid-cols-2 gap-2">
+            <button type="button" onClick={() => setPendingRestore(null)} className="min-h-[44px] rounded-xl bg-white/[0.07] text-xs font-semibold text-slate-200">Cancel</button>
+            <button type="button" onClick={confirmRestore} className="min-h-[44px] rounded-xl bg-amber-300 text-xs font-bold text-[#17130a]">Confirm Restore</button>
+          </div>
+        </section>
+      ) : null}
+    </div>
+  );
+};
