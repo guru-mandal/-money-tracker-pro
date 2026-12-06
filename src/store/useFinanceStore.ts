@@ -202,6 +202,55 @@ export function useFinanceStore() {
     return newTx;
   }, []);
 
+  const updateTransaction = useCallback((txId: string, input: AddTransactionInput) => {
+    const paidViaText =
+      formatCompactChannel([
+        input.paymentMethod,
+        input.creditCardName,
+        input.walletName,
+        input.upiApp,
+        input.bankAccount,
+      ]) || 'Direct';
+
+    setState((prev) => {
+      const existing = prev.transactions.find((tx) => tx.id === txId);
+      if (!existing || existing.type === 'loan_received') return prev;
+
+      const updated: Transaction = {
+        ...existing,
+        type: input.type,
+        amount: Number(input.amount),
+        date: input.date,
+        categoryId: input.categoryId,
+        categoryName: input.categoryName,
+        notes: input.notes.trim(),
+        paymentMethod: input.paymentMethod,
+        upiApp: input.upiApp,
+        bankAccount: input.bankAccount,
+        walletName: input.walletName,
+        creditCardName: input.creditCardName,
+      };
+
+      const nextLoans = existing.linkedLoanId && existing.linkedInstallmentId
+        ? prev.loans.map((loan) => loan.id !== existing.linkedLoanId ? loan : ({
+            ...loan,
+            installments: loan.installments.map((inst) => inst.id !== existing.linkedInstallmentId ? inst : ({
+              ...inst,
+              amount: Number(input.amount),
+              paidDate: input.date,
+              paidVia: paidViaText,
+            })),
+          }))
+        : prev.loans;
+
+      return {
+        ...prev,
+        transactions: prev.transactions.map((tx) => tx.id === txId ? updated : tx),
+        loans: nextLoans,
+      };
+    });
+  }, []);
+
   const deleteTransaction = useCallback((txId: string) => {
     setState((prev) => {
       const target = prev.transactions.find((t) => t.id === txId);
@@ -509,6 +558,7 @@ export function useFinanceStore() {
     togglePrivacyMask,
     addCustomCategory,
     addTransaction,
+    updateTransaction,
     deleteTransaction,
     addLoan,
     updateLoanInstallment,
