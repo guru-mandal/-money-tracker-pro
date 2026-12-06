@@ -103,6 +103,7 @@ export const AddTransactionPage: React.FC<AddTransactionPageProps> = ({
   };
 
   const activeCategory = activeCategories.find((c) => c.id === selectedCategoryId);
+  const isCreditCardBill = txType === 'expense' && activeCategory?.id === 'exp_credit_card_bill';
 
   const handleSubmit = (e?: React.FormEvent) => {
     if (e) e.preventDefault();
@@ -114,6 +115,12 @@ export const AddTransactionPage: React.FC<AddTransactionPageProps> = ({
     if (!activeCategory) {
       setError('Please select a reason.');
       return;
+    }
+    if (isCreditCardBill) {
+      if (!creditCardName) { setError('Select the credit card whose bill you are paying.'); return; }
+      if (!expenseMethod || expenseMethod === 'Credit Card') { setError('Select how you are paying this credit card bill.'); return; }
+      if (expenseMethod === 'UPI' && (!upiApp || !expenseBank)) { setError('Select the UPI app and bank account used for payment.'); return; }
+      if (expenseMethod === 'Wallet' && !walletName) { setError('Select the wallet used for payment.'); return; }
     }
 
     if (txType === 'expense') {
@@ -131,8 +138,9 @@ export const AddTransactionPage: React.FC<AddTransactionPageProps> = ({
             : undefined,
         bankAccount: expenseMethod === 'UPI' ? expenseBank || undefined : undefined,
         walletName: expenseMethod === 'Wallet' ? walletName || undefined : undefined,
-        creditCardName:
-          expenseMethod === 'Credit Card' ? creditCardName || undefined : undefined,
+        creditCardName: isCreditCardBill
+          ? creditCardName
+          : expenseMethod === 'Credit Card' ? creditCardName || undefined : undefined,
         linkedLoanId: pendingEmiContext?.loanId,
         linkedInstallmentId: pendingEmiContext?.installmentId,
       });
@@ -330,6 +338,21 @@ export const AddTransactionPage: React.FC<AddTransactionPageProps> = ({
           {/* Conditional Payment / Received Method */}
           {txType === 'expense' ? (
             <div className="glass-card rounded-2xl p-4 space-y-3.5">
+              {isCreditCardBill ? (
+                <div>
+                  <label className="block text-[11px] font-semibold tracking-wider text-emerald-300/90 uppercase mb-1.5">
+                    CREDIT CARD BILL FOR
+                  </label>
+                  <select
+                    value={creditCardName}
+                    onChange={(e) => setCreditCardName(e.target.value)}
+                    className="w-full min-h-[46px] px-3.5 rounded-xl bg-[#0b110e] border border-emerald-400/20 text-sm text-white focus:outline-none focus:border-emerald-400"
+                  >
+                    <option value="">Select Credit Card</option>
+                    {CREDIT_CARDS.map((card) => <option key={card} value={card}>{card}</option>)}
+                  </select>
+                </div>
+              ) : null}
               <div>
                 <label className="block text-[11px] font-semibold tracking-wider text-slate-400 uppercase mb-1.5">
                   Payment Method
@@ -344,7 +367,7 @@ export const AddTransactionPage: React.FC<AddTransactionPageProps> = ({
                   className="w-full min-h-[46px] px-3.5 rounded-xl bg-[#0b110e] border border-emerald-400/20 text-sm text-white focus:outline-none focus:border-emerald-400"
                 >
                   <option value="">Select payment method</option>
-                  {EXPENSE_PAYMENT_METHODS.map((method) => (
+                  {EXPENSE_PAYMENT_METHODS.filter((method) => !isCreditCardBill || method !== 'Credit Card').map((method) => (
                     <option key={method} value={method}>
                       {method}
                     </option>
@@ -414,7 +437,7 @@ export const AddTransactionPage: React.FC<AddTransactionPageProps> = ({
               ) : null}
 
               {/* Credit Card -> SELECT CREDIT CARD + UPI APPS */}
-              {expenseMethod === 'Credit Card' ? (
+              {expenseMethod === 'Credit Card' && !isCreditCardBill ? (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
                   <div>
                     <label className="block text-[11px] font-semibold tracking-wider text-emerald-300/90 uppercase mb-1.5">
