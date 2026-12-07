@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { ArrowLeft, Banknote, Building2, Check, CreditCard, Plus, Wallet } from 'lucide-react';
+import { ArrowLeft, Building2, Check, CreditCard, Plus, Wallet } from 'lucide-react';
 import { FinanceAccount, FinanceAccountType } from '../types/finance';
 import { formatINR } from '../utils/format';
 
@@ -35,7 +35,7 @@ export const AccountSetupPage: React.FC<Props> = ({ accounts, balances, masked =
     : account.type === 'wallet' ? balances.wallets[account.name] ?? account.openingBalance
       : balances.creditCards[account.name] ?? account.openingBalance;
 
-  const totals = useMemo(() => ({
+  const valueFor = (account: FinanceAccount): AccountValue => values[account.id] ?? { current: String(currentFor(account)), limit: String(account.creditLimit ?? 0) };\n\n  const totals = useMemo(() => ({
     liquidity: balances.cashBalance + Object.values(balances.banks).reduce((sum, n) => sum + n, 0) + Object.values(balances.wallets).reduce((sum, n) => sum + n, 0),
     used: Object.values(balances.creditCards).reduce((sum, n) => sum + n, 0),
   }), [balances]);
@@ -49,7 +49,7 @@ export const AccountSetupPage: React.FC<Props> = ({ accounts, balances, masked =
   const visible = accounts.filter(account => filter === 'all' || account.type === filter);
 
   const save = (account: FinanceAccount) => {
-    const value = values[account.id];
+    const value = valueFor(account);
     const current = Number(value?.current);
     const limit = Number(value?.limit);
     if (!Number.isFinite(current) || current < 0 || (account.type === 'credit_card' && (!Number.isFinite(limit) || limit < 0))) {
@@ -68,9 +68,9 @@ export const AccountSetupPage: React.FC<Props> = ({ accounts, balances, masked =
   };
 
   const saveAll = () => {
-    const pending = visible.length ? accounts : [];
+    const pending = accounts;
     for (const account of pending) {
-      const value = values[account.id];
+      const value = valueFor(account);
       const current = Number(value?.current);
       const limit = Number(value?.limit);
       if (!Number.isFinite(current) || current < 0 || (account.type === 'credit_card' && (!Number.isFinite(limit) || limit < 0))) {
@@ -135,7 +135,7 @@ export const AccountSetupPage: React.FC<Props> = ({ accounts, balances, masked =
 
       <section className="space-y-2">
         {visible.map(account => {
-          const value = values[account.id] ?? { current: String(currentFor(account)), limit: String(account.creditLimit ?? 0) };
+          const value = valueFor(account);
           const current = currentFor(account);
           const isCard = account.type === 'credit_card';
           const used = Number(value.current || 0);
