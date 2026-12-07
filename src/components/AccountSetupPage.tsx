@@ -79,7 +79,7 @@ export const AccountSetupPage: React.FC<Props> = ({ accounts, balances, masked =
     }
     let failed = '';
     for (const account of pending) {
-      const value = values[account.id];
+      const value = valueFor(account);
       const current = Number(value.current);
       const openingBalance = account.openingBalance + (current - currentFor(account));
       const result = onUpdate(account.id, {
