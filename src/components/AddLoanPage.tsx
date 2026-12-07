@@ -139,6 +139,14 @@ export const AddLoanPage: React.FC<AddLoanPageProps> = ({ accounts, onSave, onBa
       return;
     }
     const recAmt = mode === 'new' ? parseFloat(receivedAmount) || 0 : 0;
+    if (mode === 'new' && !receivedMethod) {
+      setError('Select how the loan amount was received.');
+      return;
+    }
+    if (mode === 'new' && receivedMethod !== 'Cash' && !creditedBank) {
+      setError('Select the bank account where the loan amount was credited.');
+      return;
+    }
     if (mode === 'new' && recAmt <= 0) {
       setError('Enter a valid Received Amount for a new loan.');
       return;
