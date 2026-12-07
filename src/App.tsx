@@ -354,6 +354,9 @@ function FinanceApp() {
             setReasonPickerOpen(false);
           }}
           onBack={() => {
+            // EMI payments are launched from the EMI manager. The schedule
+            // drawer is already closed, so Back returns to the manager.
+            if (pendingEmiContext) setActiveTab('emi');
             setAddTxMode(null);
             setEditingTx(null);
             setPendingEmiContext(null);
@@ -402,6 +405,8 @@ function FinanceApp() {
         masked={store.privacyMasked}
         onClose={() => setActiveLoanId(null)}
         onMarkPaid={(loan, installment) => {
+          // Dismiss the schedule before presenting the full-screen expense form.
+          setActiveLoanId(null);
           setPendingEmiContext({
             loanId: loan.id,
             installmentId: installment.id,
