@@ -711,6 +711,18 @@ export function useFinanceStore() {
     [state.transactions, state.accounts],
   );
 
+  const creditCardDue = useMemo(
+    () => Object.values(accountBalances.creditCards).reduce((sum, used) => sum + used, 0),
+    [accountBalances.creditCards],
+  );
+
+  const availableCreditLimit = useMemo(
+    () => state.accounts
+      .filter((account) => account.type === 'credit_card')
+      .reduce((sum, account) => sum + (account.creditLimit ?? 0) - (accountBalances.creditCards[account.name] ?? 0), 0),
+    [state.accounts, accountBalances.creditCards],
+  );
+
   const sortedTransactions = useMemo(
     () =>
       [...state.transactions].sort((a, b) => {
@@ -735,6 +747,8 @@ export function useFinanceStore() {
     totalBalance,
     currentMonthNet,
     accountBalances,
+    creditCardDue,
+    availableCreditLimit,
     togglePrivacyMask,
     addFinanceAccount,
     updateFinanceAccount,
