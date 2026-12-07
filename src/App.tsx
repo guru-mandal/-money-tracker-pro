@@ -200,16 +200,14 @@ function FinanceApp() {
       <main className="flex-1 w-full max-w-5xl mx-auto px-4 pt-4 pb-28">
         {activeTab === 'home' ? (
           <HomeView
-            allTimeIncome={store.allTimeIncome}
             totalBalance={store.totalBalance}
-            creditCardDue={store.creditCardDue}
-            availableCreditLimit={store.availableCreditLimit}
+            accounts={store.accounts}
+            accountBalances={store.accountBalances}
             currentMonthNet={store.currentMonthNet}
             transactions={store.transactions}
             categories={store.allCategories}
             loans={store.loans}
             masked={store.privacyMasked}
-            getMonthlyOverview={store.getMonthlyOverview}
             onSelectTransaction={(tx) => setSelectedTx(tx)}
             onOpenQuickAdd={() => setQuickAddOpen(true)}
             onViewAllHistory={() => setActiveTab('history')}
