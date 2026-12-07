@@ -36,6 +36,11 @@ interface PersistedState {
   privacyMasked: boolean;
 }
 
+function ensurePrimaryAccount(accounts: FinanceAccount[]): FinanceAccount[] {
+  if (accounts.some((account) => account.isPrimary)) return accounts;
+  return accounts.map((account, index) => ({ ...account, isPrimary: index === 0 }));
+}
+
 const EMPTY_STATE: PersistedState = {
   transactions: [],
   loans: [],
@@ -54,7 +59,7 @@ function parsePersistedState(raw: string | null): PersistedState | null {
       transactions: parsed.transactions,
       loans: parsed.loans,
       customCategories: Array.isArray(parsed.customCategories) ? parsed.customCategories : [],
-      accounts: Array.isArray(parsed.accounts) ? parsed.accounts : DEFAULT_FINANCE_ACCOUNTS,
+      accounts: ensurePrimaryAccount(Array.isArray(parsed.accounts) ? parsed.accounts : DEFAULT_FINANCE_ACCOUNTS),
       privacyMasked: Boolean(parsed.privacyMasked),
     };
   } catch {
@@ -654,7 +659,8 @@ export function useFinanceStore() {
         return typeof account.id === 'string' && typeof account.name === 'string' &&
           ['bank', 'wallet', 'credit_card'].includes(String(account.type)) &&
           typeof account.openingBalance === 'number' && Number.isFinite(account.openingBalance) &&
-          (account.creditLimit === undefined || (typeof account.creditLimit === 'number' && Number.isFinite(account.creditLimit) && account.creditLimit >= 0));
+          (account.creditLimit === undefined || (typeof account.creditLimit === 'number' && Number.isFinite(account.creditLimit) && account.creditLimit >= 0)) &&
+          (account.isPrimary === undefined || typeof account.isPrimary === 'boolean');
       };
       if (parsed.accounts && !parsed.accounts.every(validAccount)) {
         return { ok: false, message: 'Backup contains invalid account records. Nothing was restored.' };
@@ -664,7 +670,7 @@ export function useFinanceStore() {
         transactions: parsed.transactions,
         loans: parsed.loans,
         customCategories: parsed.customCategories || [],
-        accounts: parsed.accounts || DEFAULT_FINANCE_ACCOUNTS,
+        accounts: ensurePrimaryAccount(parsed.accounts || DEFAULT_FINANCE_ACCOUNTS),
         privacyMasked: Boolean(parsed.privacyMasked),
       };
       setState(nextState);
