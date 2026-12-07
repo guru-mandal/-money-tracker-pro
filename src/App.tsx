@@ -230,6 +230,10 @@ function FinanceApp() {
             accountBalances={store.accountBalances}
             transactionCount={store.transactions.length}
             customCategories={store.customCategories}
+            accounts={store.accounts}
+            onAddFinanceAccount={store.addFinanceAccount}
+            onUpdateFinanceAccount={store.updateFinanceAccount}
+            onDeleteFinanceAccount={store.deleteFinanceAccount}
             onUpdateCustomCategory={store.updateCustomCategory}
             onDeleteCustomCategory={store.deleteCustomCategory}
             loanCount={store.loans.length}
@@ -341,6 +345,7 @@ function FinanceApp() {
           initialTransaction={editingTx}
           expenseCategories={store.expenseCategories}
           incomeCategories={store.incomeCategories}
+          accounts={store.accounts}
           pendingEmiContext={pendingEmiContext}
           reasonPickerOpen={reasonPickerOpen}
           onSetReasonPickerOpen={setReasonPickerOpen}
@@ -368,6 +373,7 @@ function FinanceApp() {
       {/* Full-Screen Add Loan / EMI */}
       {addLoanOpen ? (
         <AddLoanPage
+          accounts={store.accounts}
           onSave={(input) => {
             const created = store.addLoan(input);
             setAddLoanOpen(false);

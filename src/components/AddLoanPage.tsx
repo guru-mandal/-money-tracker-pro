@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, Calendar, Check, Info, Pencil } from 'lucide-react';
 import {
-  BANK_ACCOUNTS,
+  FinanceAccount,
   LoanMode,
   RECEIVED_METHODS,
   ReceivedMethod,
@@ -10,6 +10,7 @@ import { AddLoanInput } from '../store/useFinanceStore';
 import { addMonthsToISO, formatDisplayDate, formatINR, getTodayISO } from '../utils/format';
 
 interface AddLoanPageProps {
+  accounts: FinanceAccount[];
   onSave: (input: AddLoanInput) => void;
   onBack: () => void;
 }
@@ -20,7 +21,8 @@ interface DraftInstallment {
   isEdited: boolean;
 }
 
-export const AddLoanPage: React.FC<AddLoanPageProps> = ({ onSave, onBack }) => {
+export const AddLoanPage: React.FC<AddLoanPageProps> = ({ accounts, onSave, onBack }) => {
+  const bankAccounts = accounts.filter((account) => account.type === 'bank').map((account) => account.name);
   const [mode, setMode] = useState<LoanMode>('new');
   const [name, setName] = useState('');
   const [loanAmount, setLoanAmount] = useState('');
@@ -326,7 +328,7 @@ export const AddLoanPage: React.FC<AddLoanPageProps> = ({ onSave, onBack }) => {
                       className="w-full min-h-[46px] px-3.5 rounded-xl bg-[#0b110e] border border-emerald-400/20 text-sm text-white focus:outline-none focus:border-emerald-400"
                     >
                       <option value="">Select Bank Account</option>
-                      {BANK_ACCOUNTS.map((bank) => (
+                      {bankAccounts.map((bank) => (
                         <option key={bank} value={bank}>
                           {bank}
                         </option>

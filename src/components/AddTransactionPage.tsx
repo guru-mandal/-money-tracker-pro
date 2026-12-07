@@ -1,20 +1,17 @@
 import React, { useEffect, useState } from 'react';
 import { ArrowLeft, Calendar, ChevronRight, Check } from 'lucide-react';
 import {
-  BANK_ACCOUNTS,
   CategoryIconName,
   CategoryItem,
-  CREDIT_CARDS,
   EXPENSE_PAYMENT_METHODS,
   ExpensePaymentMethod,
   PendingEmiPaymentContext,
   RECEIVED_METHODS,
   ReceivedMethod,
   UPI_APPS,
-  WALLET_OPTIONS,
 } from '../types/finance';
 import { AddTransactionInput } from '../store/useFinanceStore';
-import { Transaction } from '../types/finance';
+import { FinanceAccount, Transaction } from '../types/finance';
 import { formatDisplayDate, getTodayISO } from '../utils/format';
 import { renderCategoryIcon } from '../utils/icons';
 import { ReasonPickerPage } from './ReasonPickerPage';
@@ -24,6 +21,7 @@ interface AddTransactionPageProps {
   initialTransaction?: Transaction | null;
   expenseCategories: CategoryItem[];
   incomeCategories: CategoryItem[];
+  accounts: FinanceAccount[];
   pendingEmiContext?: PendingEmiPaymentContext | null;
   reasonPickerOpen: boolean;
   onSetReasonPickerOpen: (open: boolean) => void;
@@ -42,6 +40,7 @@ export const AddTransactionPage: React.FC<AddTransactionPageProps> = ({
   initialTransaction,
   expenseCategories,
   incomeCategories,
+  accounts,
   pendingEmiContext,
   reasonPickerOpen,
   onSetReasonPickerOpen,
@@ -83,6 +82,9 @@ export const AddTransactionPage: React.FC<AddTransactionPageProps> = ({
   const [incomeMethod, setIncomeMethod] = useState<ReceivedMethod | ''>((initialTransaction?.paymentMethod as ReceivedMethod) || '');
   const [incomeBank, setIncomeBank] = useState<string>(initialTransaction?.bankAccount || '');
 
+  const bankAccounts = accounts.filter((account) => account.type === 'bank').map((account) => account.name);
+  const walletOptions = accounts.filter((account) => account.type === 'wallet').map((account) => account.name);
+  const creditCards = accounts.filter((account) => account.type === 'credit_card').map((account) => account.name);
   const [error, setError] = useState<string>('');
 
   useEffect(() => {
@@ -352,7 +354,7 @@ export const AddTransactionPage: React.FC<AddTransactionPageProps> = ({
                     className="w-full min-h-[46px] px-3.5 rounded-xl bg-[#0b110e] border border-emerald-400/20 text-sm text-white focus:outline-none focus:border-emerald-400"
                   >
                     <option value="">Select Credit Card</option>
-                    {CREDIT_CARDS.map((card) => <option key={card} value={card}>{card}</option>)}
+                    {creditCards.map((card) => <option key={card} value={card}>{card}</option>)}
                   </select>
                 </div>
               ) : null}
@@ -408,7 +410,7 @@ export const AddTransactionPage: React.FC<AddTransactionPageProps> = ({
                       className="w-full min-h-[46px] px-3.5 rounded-xl bg-[#0b110e] border border-emerald-400/20 text-sm text-white focus:outline-none focus:border-emerald-400"
                     >
                       <option value="">Select Bank Account</option>
-                      {BANK_ACCOUNTS.map((bank) => (
+                      {bankAccounts.map((bank) => (
                         <option key={bank} value={bank}>
                           {bank}
                         </option>
@@ -430,7 +432,7 @@ export const AddTransactionPage: React.FC<AddTransactionPageProps> = ({
                     className="w-full min-h-[46px] px-3.5 rounded-xl bg-[#0b110e] border border-emerald-400/20 text-sm text-white focus:outline-none focus:border-emerald-400"
                   >
                     <option value="">Select Wallet</option>
-                    {WALLET_OPTIONS.map((w) => (
+                    {walletOptions.map((w) => (
                       <option key={w} value={w}>
                         {w}
                       </option>

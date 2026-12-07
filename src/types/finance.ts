@@ -193,12 +193,30 @@ export interface LoanRecord {
   createdAt: string;
 }
 
+export type FinanceAccountType = 'bank' | 'wallet' | 'credit_card';
+
+export interface FinanceAccount {
+  id: string;
+  name: string;
+  type: FinanceAccountType;
+  openingBalance: number;
+  creditLimit?: number;
+  isDefault?: boolean;
+}
+
+export const DEFAULT_FINANCE_ACCOUNTS: FinanceAccount[] = [
+  ...BANK_ACCOUNTS.map((name, index) => ({ id: `bank_${index}`, name, type: 'bank' as const, openingBalance: 0, isDefault: true })),
+  ...WALLET_OPTIONS.map((name, index) => ({ id: `wallet_${index}`, name, type: 'wallet' as const, openingBalance: 0, isDefault: true })),
+  ...CREDIT_CARDS.map((name, index) => ({ id: `card_${index}`, name, type: 'credit_card' as const, openingBalance: 0, creditLimit: 0, isDefault: true })),
+];
+
 export interface MoneyTrackerBackup {
   version: number;
   exportedAt: string;
   transactions: Transaction[];
   loans: LoanRecord[];
   customCategories: CategoryItem[];
+  accounts?: FinanceAccount[];
   privacyMasked?: boolean;
 }
 

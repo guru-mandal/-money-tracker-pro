@@ -7,6 +7,8 @@ import {
   DEFAULT_EXPENSE_CATEGORIES,
   DEFAULT_INCOME_CATEGORIES,
   ExpensePaymentMethod,
+  FinanceAccount,
+  DEFAULT_FINANCE_ACCOUNTS,
   LoanInstallment,
   LoanMode,
   LoanRecord,
@@ -30,6 +32,7 @@ interface PersistedState {
   transactions: Transaction[];
   loans: LoanRecord[];
   customCategories: CategoryItem[];
+  accounts: FinanceAccount[];
   privacyMasked: boolean;
 }
 
@@ -37,6 +40,7 @@ const EMPTY_STATE: PersistedState = {
   transactions: [],
   loans: [],
   customCategories: [],
+  accounts: DEFAULT_FINANCE_ACCOUNTS,
   privacyMasked: false,
 };
 
@@ -50,6 +54,7 @@ function parsePersistedState(raw: string | null): PersistedState | null {
       transactions: parsed.transactions,
       loans: parsed.loans,
       customCategories: Array.isArray(parsed.customCategories) ? parsed.customCategories : [],
+      accounts: Array.isArray(parsed.accounts) ? parsed.accounts : DEFAULT_FINANCE_ACCOUNTS,
       privacyMasked: Boolean(parsed.privacyMasked),
     };
   } catch {
@@ -211,6 +216,49 @@ export function useFinanceStore() {
     () => [...expenseCategories, ...incomeCategories],
     [expenseCategories, incomeCategories],
   );
+
+  const addFinanceAccount = useCallback((input: Omit<FinanceAccount, 'id' | 'isDefault'>) => {
+    const name = input.name.trim();
+    if (!name) return { ok: false, message: 'Enter an account name.' };
+    if (state.accounts.some((account) => account.type === input.type && account.name.toLowerCase() === name.toLowerCase())) {
+      return { ok: false, message: 'An account with this name already exists.' };
+    }
+    const account: FinanceAccount = { ...input, id: generateId('account'), name, isDefault: false };
+    setState((prev) => ({ ...prev, accounts: [...prev.accounts, account] }));
+    return { ok: true, message: 'Account added.' };
+  }, [state.accounts]);
+
+  const updateFinanceAccount = useCallback((id: string, input: Omit<FinanceAccount, 'id' | 'isDefault'>) => {
+    const name = input.name.trim();
+    if (!name) return { ok: false, message: 'Enter an account name.' };
+    if (state.accounts.some((account) => account.id !== id && account.type === input.type && account.name.toLowerCase() === name.toLowerCase())) {
+      return { ok: false, message: 'An account with this name already exists.' };
+    }
+    const existing = state.accounts.find((account) => account.id === id);
+    if (!existing) return { ok: false, message: 'Account not found.' };
+    setState((prev) => ({
+      ...prev,
+      accounts: prev.accounts.map((account) => account.id === id ? { ...account, ...input, name } : account),
+      transactions: prev.transactions.map((tx) => ({
+        ...tx,
+        bankAccount: existing.type === 'bank' && tx.bankAccount === existing.name ? name : tx.bankAccount,
+        walletName: existing.type === 'wallet' && tx.walletName === existing.name ? name : tx.walletName,
+        creditCardName: existing.type === 'credit_card' && tx.creditCardName === existing.name ? name : tx.creditCardName,
+      })),
+      loans: prev.loans.map((loan) => ({
+        ...loan,
+        creditedBank: existing.type === 'bank' && loan.creditedBank === existing.name ? name : loan.creditedBank,
+      })),
+    }));
+    return { ok: true, message: 'Account updated.' };
+  }, [state.accounts]);
+
+  const deleteFinanceAccount = useCallback((id: string) => {
+    const existing = state.accounts.find((account) => account.id === id);
+    if (!existing) return;
+    if (existing.isDefault) return;
+    setState((prev) => ({ ...prev, accounts: prev.accounts.filter((account) => account.id !== id) }));
+  }, [state.accounts]);
 
   const togglePrivacyMask = useCallback(() => {
     setState((prev) => ({ ...prev, privacyMasked: !prev.privacyMasked }));
@@ -535,11 +583,12 @@ export function useFinanceStore() {
 
   const exportBackupJson = useCallback((): string => {
     const payload: MoneyTrackerBackup = {
-      version: 2,
+      version: 3,
       exportedAt: new Date().toISOString(),
       transactions: state.transactions,
       loans: state.loans,
       customCategories: state.customCategories,
+      accounts: state.accounts,
       privacyMasked: state.privacyMasked,
     };
     return JSON.stringify(payload, null, 2);
@@ -548,9 +597,10 @@ export function useFinanceStore() {
   const importBackupJson = useCallback((rawJson: string): { ok: boolean; message: string } => {
     try {
       const parsed = JSON.parse(rawJson) as Partial<MoneyTrackerBackup>;
-      if (!parsed || ![1, 2].includes(Number(parsed.version)) ||
+      if (!parsed || ![1, 2, 3].includes(Number(parsed.version)) ||
           !Array.isArray(parsed.transactions) || !Array.isArray(parsed.loans) ||
-          (parsed.customCategories !== undefined && !Array.isArray(parsed.customCategories))) {
+          (parsed.customCategories !== undefined && !Array.isArray(parsed.customCategories)) ||
+          (parsed.accounts !== undefined && !Array.isArray(parsed.accounts))) {
         return { ok: false, message: 'Invalid backup version or file structure. Your current data was not changed.' };
       }
 
@@ -589,16 +639,29 @@ export function useFinanceStore() {
         return { ok: false, message: 'Backup contains invalid transaction, loan, EMI or category records. Nothing was restored.' };
       }
 
+      const validAccount = (value: unknown): value is FinanceAccount => {
+        if (!value || typeof value !== 'object') return false;
+        const account = value as Partial<FinanceAccount>;
+        return typeof account.id === 'string' && typeof account.name === 'string' &&
+          ['bank', 'wallet', 'credit_card'].includes(String(account.type)) &&
+          typeof account.openingBalance === 'number' && Number.isFinite(account.openingBalance) &&
+          (account.creditLimit === undefined || (typeof account.creditLimit === 'number' && Number.isFinite(account.creditLimit) && account.creditLimit >= 0));
+      };
+      if (parsed.accounts && !parsed.accounts.every(validAccount)) {
+        return { ok: false, message: 'Backup contains invalid account records. Nothing was restored.' };
+      }
+
       const nextState: PersistedState = {
         transactions: parsed.transactions,
         loans: parsed.loans,
         customCategories: parsed.customCategories || [],
+        accounts: parsed.accounts || DEFAULT_FINANCE_ACCOUNTS,
         privacyMasked: Boolean(parsed.privacyMasked),
       };
       setState(nextState);
       return {
         ok: true,
-        message: `Restored ${nextState.transactions.length} transactions and ${nextState.loans.length} loans with EMI schedules and custom categories.`,
+        message: `Restored ${nextState.transactions.length} transactions and ${nextState.loans.length} loans with EMI schedules, categories and accounts.`,
       };
     } catch {
       return { ok: false, message: 'Could not parse backup JSON. Your current data was not changed.' };
@@ -629,8 +692,8 @@ export function useFinanceStore() {
   );
 
   const accountBalances = useMemo(
-    () => calculateAccountBalances(state.transactions),
-    [state.transactions],
+    () => calculateAccountBalances(state.transactions, state.accounts),
+    [state.transactions, state.accounts],
   );
 
   const sortedTransactions = useMemo(
@@ -646,6 +709,7 @@ export function useFinanceStore() {
     isHydrated,
     storageError,
     customCategories: state.customCategories,
+    accounts: state.accounts,
     transactions: sortedTransactions,
     loans: state.loans,
     expenseCategories,
@@ -657,6 +721,9 @@ export function useFinanceStore() {
     currentMonthNet,
     accountBalances,
     togglePrivacyMask,
+    addFinanceAccount,
+    updateFinanceAccount,
+    deleteFinanceAccount,
     addCustomCategory,
     updateCustomCategory,
     deleteCustomCategory,
