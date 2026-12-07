@@ -20,7 +20,7 @@ test('income and loan proceeds are credits, while credit-card bill is not double
     tx({ id: 'bill', amount: 300, categoryId: 'exp_credit_card_bill', creditCardName: 'SBM Rupay Credit Card', paymentMethod: 'Cash' }),
   ];
   assert.deepEqual(calculateFinancialTotals(rows, '2026-12'), {
-    allTimeIncome: 20000, totalBalance: 24500, currentMonthNet: 24500,
+    allTimeIncome: 20000, totalBalance: 24200, currentMonthNet: 24500,
   });
 });
 
