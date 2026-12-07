@@ -14,10 +14,10 @@ function tx(overrides: Partial<Transaction> = {}): Transaction {
 
 test('income and loan proceeds are credits, while credit-card bill is not double-counted as expense', () => {
   const rows = [
-    tx({ id: 'salary', type: 'income', amount: 20000, categoryId: 'inc_salary' }),
-    tx({ id: 'loan', type: 'loan_received', amount: 5000, categoryId: 'loan_received' }),
-    tx({ id: 'food', amount: 500 }),
-    tx({ id: 'bill', amount: 300, categoryId: 'exp_credit_card_bill' }),
+    tx({ id: 'salary', type: 'income', amount: 20000, categoryId: 'inc_salary', paymentMethod: 'Cash' }),
+    tx({ id: 'loan', type: 'loan_received', amount: 5000, categoryId: 'loan_received', paymentMethod: 'Cash' }),
+    tx({ id: 'food', amount: 500, paymentMethod: 'Cash' }),
+    tx({ id: 'bill', amount: 300, categoryId: 'exp_credit_card_bill', creditCardName: 'SBM Rupay Credit Card', paymentMethod: 'Cash' }),
   ];
   assert.deepEqual(calculateFinancialTotals(rows, '2026-12'), {
     allTimeIncome: 20000, totalBalance: 24500, currentMonthNet: 24500,
