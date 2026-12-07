@@ -223,9 +223,13 @@ export function useFinanceStore() {
     if (state.accounts.some((account) => account.type === input.type && account.name.toLowerCase() === name.toLowerCase())) {
       return { ok: false, message: 'An account with this name already exists.' };
     }
-    const account: FinanceAccount = { ...input, id: generateId('account'), name, isDefault: false };
-    setState((prev) => ({ ...prev, accounts: [...prev.accounts, account] }));
-    return { ok: true, message: 'Account added.' };
+    const makePrimary = input.isPrimary === true || !state.accounts.some((account) => account.isPrimary);
+    const account: FinanceAccount = { ...input, isPrimary: makePrimary, id: generateId('account'), name, isDefault: false };
+    setState((prev) => ({
+      ...prev,
+      accounts: [...prev.accounts.map((item) => makePrimary ? { ...item, isPrimary: false } : item), account],
+    }));
+    return { ok: true, message: makePrimary ? 'Account added and set as primary.' : 'Account added.' };
   }, [state.accounts]);
 
   const updateFinanceAccount = useCallback((id: string, input: Omit<FinanceAccount, 'id' | 'isDefault'>) => {
@@ -236,9 +240,14 @@ export function useFinanceStore() {
     }
     const existing = state.accounts.find((account) => account.id === id);
     if (!existing) return { ok: false, message: 'Account not found.' };
+    const makePrimary = input.isPrimary === true;
     setState((prev) => ({
       ...prev,
-      accounts: prev.accounts.map((account) => account.id === id ? { ...account, ...input, name } : account),
+      accounts: prev.accounts.map((account) => ({
+        ...account,
+        ...(account.id === id ? { ...input, name, isPrimary: input.isPrimary ?? account.isPrimary } : {}),
+        ...(makePrimary && account.id !== id ? { isPrimary: false } : {}),
+      })),
       transactions: prev.transactions.map((tx) => ({
         ...tx,
         bankAccount: existing.type === 'bank' && tx.bankAccount === existing.name ? name : tx.bankAccount,
@@ -250,7 +259,7 @@ export function useFinanceStore() {
         creditedBank: existing.type === 'bank' && loan.creditedBank === existing.name ? name : loan.creditedBank,
       })),
     }));
-    return { ok: true, message: 'Account updated.' };
+    return { ok: true, message: makePrimary ? 'Primary account updated.' : 'Account updated.' };
   }, [state.accounts]);
 
   const deleteFinanceAccount = useCallback((id: string) => {
