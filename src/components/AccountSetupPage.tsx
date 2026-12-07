@@ -35,7 +35,9 @@ export const AccountSetupPage: React.FC<Props> = ({ accounts, balances, masked =
     : account.type === 'wallet' ? balances.wallets[account.name] ?? account.openingBalance
       : balances.creditCards[account.name] ?? account.openingBalance;
 
-  const valueFor = (account: FinanceAccount): AccountValue => values[account.id] ?? { current: String(currentFor(account)), limit: String(account.creditLimit ?? 0) };\n\n  const totals = useMemo(() => ({
+  const valueFor = (account: FinanceAccount): AccountValue => values[account.id] ?? { current: String(currentFor(account)), limit: String(account.creditLimit ?? 0) };
+
+  const totals = useMemo(() => ({
     liquidity: balances.cashBalance + Object.values(balances.banks).reduce((sum, n) => sum + n, 0) + Object.values(balances.wallets).reduce((sum, n) => sum + n, 0),
     used: Object.values(balances.creditCards).reduce((sum, n) => sum + n, 0),
   }), [balances]);
