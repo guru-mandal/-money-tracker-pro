@@ -202,6 +202,8 @@ function FinanceApp() {
           <HomeView
             allTimeIncome={store.allTimeIncome}
             totalBalance={store.totalBalance}
+            creditCardDue={store.creditCardDue}
+            availableCreditLimit={store.availableCreditLimit}
             currentMonthNet={store.currentMonthNet}
             transactions={store.transactions}
             categories={store.allCategories}
