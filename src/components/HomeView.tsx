@@ -12,6 +12,8 @@ import { TransactionCard } from './TransactionCard';
 interface HomeViewProps {
   allTimeIncome: number;
   totalBalance: number;
+  creditCardDue: number;
+  availableCreditLimit: number;
   currentMonthNet: number;
   transactions: Transaction[];
   categories: CategoryItem[];
@@ -28,6 +30,8 @@ type HomeFilter = 'all' | 'income' | 'expense' | 'loans';
 export const HomeView: React.FC<HomeViewProps> = ({
   allTimeIncome,
   totalBalance,
+  creditCardDue,
+  availableCreditLimit,
   currentMonthNet,
   transactions,
   categories,
@@ -102,6 +106,16 @@ export const HomeView: React.FC<HomeViewProps> = ({
               >
                 {formatINR(currentMonthNet, masked, true)}
               </p>
+            </div>
+          </div>
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            <div className="inline-flex items-center gap-2 rounded-full border border-amber-400/20 bg-amber-400/[0.08] px-3 py-1.5">
+              <span className="text-[10px] font-semibold uppercase tracking-wide text-amber-300">Card Due / Used</span>
+              <span className="text-xs font-bold tabular-nums text-amber-300">{formatINR(creditCardDue, masked)}</span>
+            </div>
+            <div className="inline-flex items-center gap-2 rounded-full border border-emerald-400/20 bg-emerald-400/[0.08] px-3 py-1.5">
+              <span className="text-[10px] font-semibold uppercase tracking-wide text-emerald-300">Available Credit Limit</span>
+              <span className="text-xs font-bold tabular-nums text-[#4ade80]">{formatINR(availableCreditLimit, masked)}</span>
             </div>
           </div>
         </section>
