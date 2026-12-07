@@ -373,6 +373,7 @@ function FinanceApp() {
       {/* Full-Screen Add Loan / EMI */}
       {addLoanOpen ? (
         <AddLoanPage
+          accounts={store.accounts}
           onSave={(input) => {
             const created = store.addLoan(input);
             setAddLoanOpen(false);
