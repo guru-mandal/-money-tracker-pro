@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { ArrowLeft, Banknote, Building2, Check, CreditCard, Plus, Wallet } from 'lucide-react';
 import { FinanceAccount, FinanceAccountType } from '../types/finance';
 import { formatINR } from '../utils/format';
@@ -6,93 +6,179 @@ import { formatINR } from '../utils/format';
 interface Props {
   accounts: FinanceAccount[];
   balances: { banks: Record<string, number>; wallets: Record<string, number>; creditCards: Record<string, number>; cashBalance: number };
+  masked?: boolean;
   onUpdate: (id: string, input: Omit<FinanceAccount, 'id' | 'isDefault'>) => { ok: boolean; message: string };
   onAdd: (input: Omit<FinanceAccount, 'id' | 'isDefault'>) => { ok: boolean; message: string };
   onBack: () => void;
 }
 
-export const AccountSetupPage: React.FC<Props> = ({ accounts, balances, onUpdate, onAdd, onBack }) => {
-  const [values, setValues] = useState<Record<string, { opening: string; limit: string }>>(() =>
-    Object.fromEntries(accounts.map(a => [a.id, { opening: String(a.openingBalance), limit: String(a.creditLimit ?? 0) }]))
-  );
-  const [saved, setSaved] = useState<Record<string, boolean>>({});
+type Filter = 'all' | FinanceAccountType;
+type AccountValue = { current: string; limit: string };
+
+const amount = (value: number) => new Intl.NumberFormat('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value);
+const monogram = (name: string) => name.split(/\\s+/).filter(Boolean).slice(0, 3).map(word => word[0]).join('').toUpperCase().slice(0, 4);
+
+export const AccountSetupPage: React.FC<Props> = ({ accounts, balances, masked = false, onUpdate, onAdd, onBack }) => {
+  const [values, setValues] = useState<Record<string, AccountValue>>(() => Object.fromEntries(accounts.map(account => {
+    const current = account.type === 'bank' ? balances.banks[account.name] ?? account.openingBalance : account.type === 'wallet' ? balances.wallets[account.name] ?? account.openingBalance : balances.creditCards[account.name] ?? account.openingBalance;
+    return [account.id, { current: String(current), limit: String(account.creditLimit ?? 0) }];
+  })));
+  const [filter, setFilter] = useState<Filter>('all');
   const [newName, setNewName] = useState('');
   const [newType, setNewType] = useState<FinanceAccountType>('bank');
-  const [newOpening, setNewOpening] = useState('0');
+  const [newCurrent, setNewCurrent] = useState('0');
   const [newLimit, setNewLimit] = useState('');
   const [message, setMessage] = useState('');
 
+  const currentFor = (account: FinanceAccount) => account.type === 'bank'
+    ? balances.banks[account.name] ?? account.openingBalance
+    : account.type === 'wallet' ? balances.wallets[account.name] ?? account.openingBalance
+      : balances.creditCards[account.name] ?? account.openingBalance;
+
+  const totals = useMemo(() => ({
+    liquidity: balances.cashBalance + Object.values(balances.banks).reduce((sum, n) => sum + n, 0) + Object.values(balances.wallets).reduce((sum, n) => sum + n, 0),
+    used: Object.values(balances.creditCards).reduce((sum, n) => sum + n, 0),
+  }), [balances]);
+
+  const counts = {
+    all: accounts.length,
+    bank: accounts.filter(a => a.type === 'bank').length,
+    wallet: accounts.filter(a => a.type === 'wallet').length,
+    credit_card: accounts.filter(a => a.type === 'credit_card').length,
+  };
+  const visible = accounts.filter(account => filter === 'all' || account.type === filter);
+
   const save = (account: FinanceAccount) => {
     const value = values[account.id];
-    const opening = Number(value?.opening);
+    const current = Number(value?.current);
     const limit = Number(value?.limit);
-    if (!Number.isFinite(opening) || opening < 0 || (account.type === 'credit_card' && (!Number.isFinite(limit) || limit < 0))) {
-      setMessage('Please enter valid amounts.'); return;
+    if (!Number.isFinite(current) || current < 0 || (account.type === 'credit_card' && (!Number.isFinite(limit) || limit < 0))) {
+      setMessage('Please enter valid amounts.'); return false;
     }
-    const result = onUpdate(account.id, { name: account.name, type: account.type, openingBalance: opening, ...(account.type === 'credit_card' ? { creditLimit: limit } : {}) });
+    // Keep transaction history intact: adjust only the opening amount by the requested current-balance delta.
+    const openingBalance = account.openingBalance + (current - currentFor(account));
+    const result = onUpdate(account.id, {
+      name: account.name, type: account.type, openingBalance,
+      ...(account.type === 'credit_card' ? { creditLimit: limit } : {}),
+      isPrimary: account.isPrimary,
+    });
+    if (!result.ok) { setMessage(result.message); return false; }
     setMessage(result.message);
-    if (result.ok) setSaved(prev => ({ ...prev, [account.id]: true }));
+    return true;
+  };
+
+  const saveAll = () => {
+    const pending = visible.length ? accounts : [];
+    for (const account of pending) {
+      const value = values[account.id];
+      const current = Number(value?.current);
+      const limit = Number(value?.limit);
+      if (!Number.isFinite(current) || current < 0 || (account.type === 'credit_card' && (!Number.isFinite(limit) || limit < 0))) {
+        setMessage('Save All stopped: check the highlighted balance and card limit values.'); return;
+      }
+    }
+    let failed = '';
+    for (const account of pending) {
+      const value = values[account.id];
+      const current = Number(value.current);
+      const openingBalance = account.openingBalance + (current - currentFor(account));
+      const result = onUpdate(account.id, {
+        name: account.name, type: account.type, openingBalance,
+        ...(account.type === 'credit_card' ? { creditLimit: Number(value.limit) } : {}),
+        isPrimary: account.isPrimary,
+      });
+      if (!result.ok) { failed = result.message; break; }
+    }
+    setMessage(failed || 'All account balances saved successfully.');
   };
 
   const add = () => {
-    const opening = Number(newOpening);
-    const limit = Number(newLimit);
-    if (!newName.trim() || !Number.isFinite(opening) || opening < 0 || (newType === 'credit_card' && (!Number.isFinite(limit) || limit <= 0))) {
-      setMessage('Enter a name and valid balance / credit limit.'); return;
+    const current = Number(newCurrent), limit = Number(newLimit);
+    if (!newName.trim() || !Number.isFinite(current) || current < 0 || (newType === 'credit_card' && (!Number.isFinite(limit) || limit <= 0))) {
+      setMessage('Enter a name and valid balance / sanctioned limit.'); return;
     }
-    const result = onAdd({ name: newName.trim(), type: newType, openingBalance: opening, ...(newType === 'credit_card' ? { creditLimit: limit } : {}) });
+    const result = onAdd({ name: newName.trim(), type: newType, openingBalance: current, ...(newType === 'credit_card' ? { creditLimit: limit } : {}) });
     setMessage(result.message);
-    if (result.ok) { setNewName(''); setNewOpening('0'); setNewLimit(''); }
+    if (result.ok) { setNewName(''); setNewCurrent('0'); setNewLimit(''); }
   };
 
-  const groups: { type: FinanceAccountType; title: string; icon: React.ReactNode }[] = [
-    { type: 'bank', title: 'Bank accounts', icon: <Building2 className="w-4 h-4" /> },
-    { type: 'wallet', title: 'Wallets', icon: <Wallet className="w-4 h-4" /> },
-    { type: 'credit_card', title: 'Credit cards', icon: <CreditCard className="w-4 h-4" /> },
+  const filters: { id: Filter; label: string }[] = [
+    { id: 'all', label: `All (${counts.all})` },
+    { id: 'bank', label: `Banks (${counts.bank})` },
+    { id: 'wallet', label: `Wallets (${counts.wallet})` },
+    { id: 'credit_card', label: `Credit Cards (${counts.credit_card})` },
   ];
 
-  return <div className="fixed inset-0 z-[70] overflow-y-auto bg-[#0b110e] text-slate-100 safe-top safe-bottom">
-    <header className="sticky top-0 z-10 flex items-center gap-3 border-b border-white/10 bg-[#0b110e]/95 px-4 py-3 backdrop-blur">
-      <button type="button" onClick={onBack} aria-label="Back" className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/[0.06]"><ArrowLeft className="h-5 w-5" /></button>
-      <div><h1 className="text-base font-bold text-white">Account Setup</h1><p className="text-[11px] text-slate-400">Set your real balances and card limits</p></div>
+  return <div className="fixed inset-0 z-[70] overflow-y-auto bg-[#0b110e] text-slate-100 safe-bottom">
+    <header className="sticky top-0 z-20 flex items-center gap-3 border-b border-white/[0.07] bg-[#0b110e]/95 px-4 pb-3 pt-[calc(env(safe-area-inset-top,0px)+10px)] backdrop-blur-xl">
+      <button type="button" onClick={onBack} aria-label="Back" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/10 bg-[#111b16]"><ArrowLeft className="h-5 w-5" /></button>
+      <div className="min-w-0 flex-1"><h1 className="text-[15px] font-bold text-white">Account Setup</h1><p className="text-[10px] text-slate-400">Set opening balances &amp; card limits</p></div>
+      <button type="button" onClick={saveAll} className="min-h-9 shrink-0 rounded-full bg-[#4ade80] px-4 text-xs font-extrabold text-[#07110b] shadow-[0_0_20px_rgba(74,222,128,.16)]">Save All</button>
     </header>
-    <main className="mx-auto max-w-xl space-y-5 px-4 py-5 pb-10">
-      <section className="rounded-2xl border border-emerald-400/20 bg-emerald-400/[0.06] p-4">
-        <p className="text-sm font-semibold text-emerald-300">Start with your current account position</p>
-        <p className="mt-1 text-xs leading-5 text-slate-300">Enter the balance shown in each bank / wallet today. For a credit card, enter the already-used amount and the full sanctioned limit. These are opening values; don't re-enter old transactions.</p>
-        <div className="mt-3 flex items-center justify-between rounded-xl bg-black/20 p-3"><span className="flex items-center gap-2 text-xs text-slate-300"><Banknote className="h-4 w-4" /> Cash in hand</span><strong className="text-sm text-emerald-300">{formatINR(balances.cashBalance, false)}</strong></div>
+
+    <main className="mx-auto max-w-xl space-y-3 px-3 pb-10 pt-3">
+      <section className="overflow-hidden rounded-2xl border border-emerald-400/20 bg-[radial-gradient(ellipse_at_top_right,rgba(74,222,128,.12),transparent_58%),#111b16] p-3.5 shadow-[inset_0_1px_0_rgba(255,255,255,.045)]">
+        <div className="grid grid-cols-2 gap-3">
+          <div><p className="text-[9px] font-bold tracking-[.13em] text-slate-400">STARTING LIQUIDITY</p><p className="mt-1 text-[17px] font-extrabold tabular-nums text-[#4ade80]">{formatINR(totals.liquidity, masked)}</p></div>
+          <div className="text-right"><p className="text-[9px] font-bold tracking-[.13em] text-slate-400">CARD CREDIT USED</p><p className="mt-1 text-[17px] font-extrabold tabular-nums text-white">{formatINR(totals.used, masked)}</p></div>
+        </div>
+        <div className="mt-3 flex items-center justify-between border-t border-white/[0.07] pt-3">
+          <span className="flex items-center gap-2 text-xs font-semibold text-slate-300"><Wallet className="h-4 w-4 text-emerald-300" /> Cash in hand</span>
+          <span className="rounded-lg border border-white/10 bg-[#0b110e]/80 px-3 py-2 text-right text-xs font-bold tabular-nums text-white">{formatINR(balances.cashBalance, masked)}</span>
+        </div>
+        <p className="mt-1 text-[9px] text-slate-500">Cash is calculated from your existing cash transactions.</p>
       </section>
-      {groups.map(group => <section key={group.type} className="space-y-2">
-        <h2 className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-emerald-300">{group.icon}{group.title}</h2>
-        {accounts.filter(a => a.type === group.type).map(account => {
-          const value = values[account.id] ?? { opening: String(account.openingBalance), limit: String(account.creditLimit ?? 0) };
-          const current = group.type === 'bank' ? balances.banks[account.name] ?? 0 : group.type === 'wallet' ? balances.wallets[account.name] ?? 0 : balances.creditCards[account.name] ?? 0;
-          const available = Math.max(0, Number(value.limit || 0) - current);
-          return <div key={account.id} className="rounded-2xl border border-white/10 bg-[#111b16] p-3">
-            <div className="mb-3 flex items-center justify-between gap-2"><div><p className="text-sm font-semibold text-white">{account.name}</p><p className="text-[10px] text-slate-500">{account.isDefault ? 'Default account' : 'Custom account'}</p></div><span className="text-[10px] text-slate-400">Current: {formatINR(current, false)}</span></div>
-            <label className="block text-[11px] text-slate-400">{group.type === 'credit_card' ? 'Already used / outstanding (₹)' : 'Current opening balance (₹)'}
-              <input type="number" min="0" step="0.01" inputMode="decimal" value={value.opening} onChange={e => { setValues(prev => ({ ...prev, [account.id]: { ...value, opening: e.target.value } })); setSaved(prev => ({ ...prev, [account.id]: false })); }} className="mt-1 min-h-11 w-full rounded-xl border border-white/10 bg-[#0b110e] px-3 text-sm text-white" />
-            </label>
-            {group.type === 'credit_card' ? <>
-              <label className="mt-3 block text-[11px] text-slate-400">Total credit limit (₹)
-                <input type="number" min="0" step="0.01" inputMode="decimal" value={value.limit} onChange={e => { setValues(prev => ({ ...prev, [account.id]: { ...value, limit: e.target.value } })); setSaved(prev => ({ ...prev, [account.id]: false })); }} className="mt-1 min-h-11 w-full rounded-xl border border-white/10 bg-[#0b110e] px-3 text-sm text-white" />
-              </label>
-              <p className="mt-2 text-xs text-amber-300">Estimated available credit: {formatINR(available, false)}</p>
-            </> : null}
-            <button type="button" onClick={() => save(account)} className="mt-3 flex min-h-10 w-full items-center justify-center gap-2 rounded-xl bg-emerald-400 text-xs font-bold text-[#0b110e]"><Check className="h-4 w-4" />{saved[account.id] ? 'Saved' : 'Save balance'}</button>
-          </div>;
+
+      <div className="no-scrollbar flex gap-2 overflow-x-auto pb-1">
+        {filters.map(item => <button key={item.id} type="button" onClick={() => setFilter(item.id)} className={`min-h-9 shrink-0 rounded-full border px-3.5 text-[11px] font-bold transition-colors ${filter === item.id ? 'border-emerald-300/50 bg-emerald-400 text-[#07110b]' : 'border-white/10 bg-[#111b16] text-slate-300'}`}>{item.label}</button>)}
+      </div>
+
+      <section className="space-y-2">
+        {visible.map(account => {
+          const value = values[account.id] ?? { current: String(currentFor(account)), limit: String(account.creditLimit ?? 0) };
+          const current = currentFor(account);
+          const isCard = account.type === 'credit_card';
+          const used = Number(value.current || 0);
+          const limit = Number(value.limit || 0);
+          const available = Math.max(0, limit - used);
+          const utilization = limit > 0 ? Math.min(100, Math.max(0, used / limit * 100)) : 0;
+          const tint = utilization > 80 ? '#f87171' : utilization >= 50 ? '#fbbf24' : '#4ade80';
+          const Icon = isCard ? CreditCard : account.type === 'wallet' ? Wallet : Building2;
+          const dirty = Number(value.current) !== current || (isCard && Number(value.limit) !== Number(account.creditLimit ?? 0));
+          return <article key={account.id} className={`rounded-2xl border bg-[#111b16] p-3 shadow-[inset_0_1px_0_rgba(255,255,255,.035)] ${current > 0 ? 'border-emerald-400/30 shadow-[0_0_18px_rgba(74,222,128,.045)]' : 'border-white/[0.08]'}`}>
+            {isCard ? <>
+              <div className="flex items-center gap-2.5">
+                <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-emerald-400/20 bg-emerald-400/10 text-[10px] font-extrabold text-emerald-300">{monogram(account.name)}</span>
+                <div className="min-w-0 flex-1"><p className="truncate text-xs font-bold text-white">{account.name}</p><p className="text-[10px] text-slate-500">Credit card · Used {formatINR(current, masked)}</p></div>
+                <span className="shrink-0 rounded-full border border-emerald-400/20 bg-emerald-400/10 px-2 py-1 text-[9px] font-bold text-emerald-300">Available {formatINR(available, masked)}</span>
+              </div>
+              <div className="mt-3 grid grid-cols-[1fr_1fr_36px] items-end gap-2">
+                <label className="min-w-0 text-[9px] font-semibold text-slate-500">Already Used (₹)<input type="number" min="0" step="0.01" inputMode="decimal" value={value.current} onChange={e => setValues(prev => ({ ...prev, [account.id]: { ...value, current: e.target.value } }))} className="mt-1 h-9 w-full min-w-0 rounded-lg border border-white/10 bg-[#0b110e] px-2 text-right text-xs font-bold tabular-nums text-white outline-none focus:border-emerald-400/50" /></label>
+                <label className="min-w-0 text-[9px] font-semibold text-slate-500">Sanctioned Limit (₹)<input type="number" min="0" step="0.01" inputMode="decimal" value={value.limit} onChange={e => setValues(prev => ({ ...prev, [account.id]: { ...value, limit: e.target.value } }))} className="mt-1 h-9 w-full min-w-0 rounded-lg border border-white/10 bg-[#0b110e] px-2 text-right text-xs font-bold tabular-nums text-white outline-none focus:border-emerald-400/50" /></label>
+                <button type="button" onClick={() => save(account)} aria-label={`Save ${account.name}`} className={`grid h-9 w-9 place-items-center rounded-lg border ${dirty ? 'border-emerald-300 bg-[#4ade80] text-[#07110b]' : 'border-white/10 bg-white/[0.04] text-slate-500'}`}><Check className="h-4 w-4" /></button>
+              </div>
+              <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/[0.07]"><div className="h-full rounded-full transition-all" style={{ width: `${utilization}%`, backgroundColor: tint }} /></div>
+            </> : <div className="flex items-center gap-2.5">
+              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-emerald-400/20 bg-emerald-400/10 text-[10px] font-extrabold text-emerald-300">{monogram(account.name)}</span>
+              <div className="min-w-0 flex-1"><p className="truncate text-xs font-bold text-white">{account.name}</p><p className="truncate text-[10px] text-slate-500">Current: {formatINR(current, masked)}</p></div>
+              <input aria-label={`${account.name} current balance`} type="number" min="0" step="0.01" inputMode="decimal" value={value.current} onChange={e => setValues(prev => ({ ...prev, [account.id]: { ...value, current: e.target.value } }))} className="h-9 w-24 shrink-0 rounded-lg border border-white/10 bg-[#0b110e] px-2 text-right text-xs font-bold tabular-nums text-white outline-none focus:border-emerald-400/50" />
+              <button type="button" onClick={() => save(account)} aria-label={`Save ${account.name}`} className={`grid h-9 w-9 shrink-0 place-items-center rounded-lg border ${dirty ? 'border-emerald-300 bg-[#4ade80] text-[#07110b]' : 'border-white/10 bg-white/[0.04] text-slate-500'}`}><Check className="h-4 w-4" /></button>
+            </div>}
+          </article>;
         })}
-      </section>)}
-      <section className="space-y-3 rounded-2xl border border-dashed border-emerald-400/30 bg-[#111b16] p-4">
-        <h2 className="flex items-center gap-2 text-sm font-bold text-white"><Plus className="h-4 w-4 text-emerald-300" /> Add another account</h2>
-        <select value={newType} onChange={e => setNewType(e.target.value as FinanceAccountType)} className="min-h-11 w-full rounded-xl border border-white/10 bg-[#0b110e] px-3 text-sm"><option value="bank">Bank account</option><option value="wallet">Wallet</option><option value="credit_card">Credit card</option></select>
-        <input value={newName} onChange={e => setNewName(e.target.value)} placeholder="Account / card name" className="min-h-11 w-full rounded-xl border border-white/10 bg-[#0b110e] px-3 text-sm" />
-        <label className="block text-[11px] text-slate-400">{newType === 'credit_card' ? 'Already used / outstanding (₹)' : 'Current balance (₹)'}<input type="number" min="0" step="0.01" value={newOpening} onChange={e => setNewOpening(e.target.value)} className="mt-1 min-h-11 w-full rounded-xl border border-white/10 bg-[#0b110e] px-3 text-sm text-white" /></label>
-        {newType === 'credit_card' ? <label className="block text-[11px] text-slate-400">Total credit limit (₹)<input type="number" min="0" step="0.01" value={newLimit} onChange={e => setNewLimit(e.target.value)} className="mt-1 min-h-11 w-full rounded-xl border border-white/10 bg-[#0b110e] px-3 text-sm text-white" /></label> : null}
-        <button type="button" onClick={add} className="min-h-11 w-full rounded-xl border border-emerald-400/30 bg-emerald-400/10 text-xs font-bold text-emerald-300">Add account</button>
       </section>
-      {message ? <p role="status" className="rounded-xl bg-white/[0.06] p-3 text-xs text-slate-300">{message}</p> : null}
-      <button type="button" onClick={onBack} className="min-h-12 w-full rounded-xl bg-emerald-400 text-sm font-bold text-[#0b110e]">Done</button>
+
+      <section className="space-y-2 rounded-2xl border border-dashed border-emerald-400/25 bg-[#111b16] p-3.5">
+        <h2 className="flex items-center gap-2 text-xs font-bold text-white"><Plus className="h-4 w-4 text-emerald-300" /> Add account</h2>
+        <div className="grid grid-cols-[1fr_1fr] gap-2">
+          <input value={newName} onChange={e => setNewName(e.target.value)} placeholder="Account name" className="h-10 min-w-0 rounded-lg border border-white/10 bg-[#0b110e] px-3 text-xs text-white" />
+          <select value={newType} onChange={e => setNewType(e.target.value as FinanceAccountType)} className="h-10 min-w-0 rounded-lg border border-white/10 bg-[#0b110e] px-2 text-xs text-white"><option value="bank">Bank</option><option value="wallet">Wallet</option><option value="credit_card">Credit Card</option></select>
+          <input type="number" min="0" step="0.01" inputMode="decimal" value={newCurrent} onChange={e => setNewCurrent(e.target.value)} placeholder="Current balance / used ₹" className="h-10 min-w-0 rounded-lg border border-white/10 bg-[#0b110e] px-3 text-xs tabular-nums text-white" />
+          {newType === 'credit_card' ? <input type="number" min="0" step="0.01" inputMode="decimal" value={newLimit} onChange={e => setNewLimit(e.target.value)} placeholder="Sanctioned limit ₹" className="h-10 min-w-0 rounded-lg border border-white/10 bg-[#0b110e] px-3 text-xs tabular-nums text-white" /> : <span />}
+        </div>
+        <button type="button" onClick={add} className="min-h-10 w-full rounded-xl border border-emerald-400/25 bg-emerald-400/10 text-xs font-bold text-emerald-300">Add account</button>
+      </section>
+      {message ? <p role="status" className="rounded-xl border border-emerald-400/15 bg-emerald-400/[0.08] px-3 py-2.5 text-xs text-emerald-200">{message}</p> : null}
     </main>
   </div>;
 };
