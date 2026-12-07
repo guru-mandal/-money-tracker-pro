@@ -236,7 +236,20 @@ export function useFinanceStore() {
     }
     const existing = state.accounts.find((account) => account.id === id);
     if (!existing) return { ok: false, message: 'Account not found.' };
-    setState((prev) => ({ ...prev, accounts: prev.accounts.map((account) => account.id === id ? { ...account, ...input, name } : account) }));
+    setState((prev) => ({
+      ...prev,
+      accounts: prev.accounts.map((account) => account.id === id ? { ...account, ...input, name } : account),
+      transactions: prev.transactions.map((tx) => ({
+        ...tx,
+        bankAccount: existing.type === 'bank' && tx.bankAccount === existing.name ? name : tx.bankAccount,
+        walletName: existing.type === 'wallet' && tx.walletName === existing.name ? name : tx.walletName,
+        creditCardName: existing.type === 'credit_card' && tx.creditCardName === existing.name ? name : tx.creditCardName,
+      })),
+      loans: prev.loans.map((loan) => ({
+        ...loan,
+        creditedBank: existing.type === 'bank' && loan.creditedBank === existing.name ? name : loan.creditedBank,
+      })),
+    }));
     return { ok: true, message: 'Account updated.' };
   }, [state.accounts]);
 
