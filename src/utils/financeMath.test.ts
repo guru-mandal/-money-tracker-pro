@@ -110,3 +110,18 @@ test('deleting a custom category does not delete transaction history', () => {
   assert.equal(remaining.length, 0);
   assert.equal(historical.categoryName, 'Coffee');
 });
+
+
+test('total balance includes bank and wallet opening funds and subtracts opening card debt', () => {
+  const accounts: FinanceAccount[] = [
+    { id: 'b1', name: 'HDFC', type: 'bank', openingBalance: 100 },
+    { id: 'w1', name: 'Wallet', type: 'wallet', openingBalance: 50 },
+    { id: 'c1', name: 'Card', type: 'credit_card', openingBalance: 20, creditLimit: 500 },
+  ];
+  const rows = [
+    tx({ id: 'food', amount: 30, bankAccount: 'HDFC', paymentMethod: 'UPI' }),
+    tx({ id: 'card-spend', amount: 40, paymentMethod: 'Credit Card', creditCardName: 'Card' }),
+    tx({ id: 'card-bill', amount: 10, categoryId: 'exp_credit_card_bill', creditCardName: 'Card', bankAccount: 'HDFC', paymentMethod: 'UPI' }),
+  ];
+  assert.equal(calculateFinancialTotals(rows, '2026-12', accounts).totalBalance, 60);
+});
