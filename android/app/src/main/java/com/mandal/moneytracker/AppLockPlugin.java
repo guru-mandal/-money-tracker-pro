@@ -20,6 +20,7 @@ import java.security.MessageDigest;
 import java.security.SecureRandom;
 import java.util.Locale;
 import java.util.concurrent.Executor;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import javax.crypto.SecretKeyFactory;
 import javax.crypto.spec.PBEKeySpec;
@@ -173,29 +174,115 @@ public class AppLockPlugin extends Plugin {
     }
 
     @PluginMethod
-    public void authenticateBiometric(PluginCall call) {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) { call.reject("Device authentication is not supported."); return; }
-        Executor executor = ContextCompat.getMainExecutor(getContext());
-        BiometricPrompt prompt = new BiometricPrompt(getActivity(), executor, new BiometricPrompt.AuthenticationCallback() {
-            @Override public void onAuthenticationSucceeded(BiometricPrompt.AuthenticationResult result) {
-                prefs().edit().putLong("identity_verified_until", System.currentTimeMillis() + 120000L).commit();
-                JSObject out = new JSObject(); out.put("ok", true); call.resolve(out);
+    public void getBiometricAvailability(PluginCall call) {
+        JSObject out = new JSObject();
+        try {
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M || getContext() == null) {
+                out.put("available", false);
+                out.put("reason", "Biometric authentication is not supported on this device.");
+                call.resolve(out);
+                return;
             }
-            @Override public void onAuthenticationError(int code, CharSequence message) {
-                call.reject(message == null ? "Authentication cancelled." : message.toString());
+            int authenticators = BiometricManager.Authenticators.BIOMETRIC_STRONG;
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                authenticators |= BiometricManager.Authenticators.DEVICE_CREDENTIAL;
             }
-            @Override public void onAuthenticationFailed() {
-                // Keep the native prompt active so another fingerprint can be tried.
-            }
-        });
-        BiometricPrompt.PromptInfo info = new BiometricPrompt.PromptInfo.Builder()
-            .setTitle("Unlock Money Tracker")
-            .setSubtitle("Verify with fingerprint or your device screen lock")
-            .setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_STRONG |
-                BiometricManager.Authenticators.DEVICE_CREDENTIAL)
-            .build();
-        prompt.authenticate(info);
+            int status = BiometricManager.from(getContext()).canAuthenticate(authenticators);
+            boolean available = status == BiometricManager.BIOMETRIC_SUCCESS;
+            out.put("available", available);
+            out.put("reason", available ? "" : "Biometric authentication is not enrolled or available.");
+            call.resolve(out);
+        } catch (Exception e) {
+            out.put("available", false);
+            out.put("reason", "Biometric authentication is unavailable.");
+            call.resolve(out);
+        }
     }
+
+    @PluginMethod
+    public void authenticateBiometric(PluginCall call) {
+        try {
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M || getActivity() == null || getContext() == null) {
+                call.reject("Biometric authentication is not supported on this device.");
+                return;
+            }
+
+            final int authenticators;
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                authenticators = BiometricManager.Authenticators.BIOMETRIC_STRONG |
+                    BiometricManager.Authenticators.DEVICE_CREDENTIAL;
+            } else {
+                // Older Android versions cannot combine device credentials with biometrics.
+                authenticators = BiometricManager.Authenticators.BIOMETRIC_STRONG;
+            }
+
+            int availability = BiometricManager.from(getContext()).canAuthenticate(authenticators);
+            if (availability != BiometricManager.BIOMETRIC_SUCCESS) {
+                call.reject("Biometric authentication is not available. Enter your 6-digit PIN.");
+                return;
+            }
+
+            final Executor executor = ContextCompat.getMainExecutor(getContext());
+            getActivity().runOnUiThread(() -> {
+                try {
+                    final AtomicBoolean completed = new AtomicBoolean(false);
+                    final BiometricPrompt[] promptHolder = new BiometricPrompt[1];
+                    BiometricPrompt prompt = new BiometricPrompt(getActivity(), executor,
+                        new BiometricPrompt.AuthenticationCallback() {
+                            @Override
+                            public void onAuthenticationSucceeded(BiometricPrompt.AuthenticationResult result) {
+                                if (!completed.compareAndSet(false, true)) return;
+                                try {
+                                    boolean saved = prefs().edit()
+                                        .putLong("identity_verified_until", System.currentTimeMillis() + 120000L)
+                                        .commit();
+                                    if (!saved) {
+                                        call.reject("Could not complete secure biometric verification. Enter your PIN.");
+                                        return;
+                                    }
+                                    JSObject out = new JSObject();
+                                    out.put("ok", true);
+                                    call.resolve(out);
+                                } catch (Exception e) {
+                                    call.reject("Secure biometric verification failed. Enter your PIN.", e);
+                                }
+                            }
+
+                            @Override
+                            public void onAuthenticationError(int code, CharSequence message) {
+                                if (!completed.compareAndSet(false, true)) return;
+                                String detail = message == null ? "Biometric canceled or failed — enter 6-digit PIN" : message.toString();
+                                call.reject(detail);
+                            }
+
+                            @Override
+                            public void onAuthenticationFailed() {
+                                if (!completed.compareAndSet(false, true)) return;
+                                try {
+                                    if (promptHolder[0] != null) promptHolder[0].cancelAuthentication();
+                                } catch (Exception ignored) { }
+                                call.reject("Biometric canceled or failed — enter 6-digit PIN");
+                            }
+                        });
+                    promptHolder[0] = prompt;
+
+                    BiometricPrompt.PromptInfo.Builder builder = new BiometricPrompt.PromptInfo.Builder()
+                        .setTitle("Unlock Money Tracker")
+                        .setSubtitle("Verify with fingerprint or device authentication")
+                        .setAllowedAuthenticators(authenticators);
+                    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
+                        builder.setNegativeButtonText("Use 6-digit PIN");
+                    }
+                    prompt.authenticate(builder.build());
+                } catch (Exception e) {
+                    call.reject("Biometric authentication could not start. Enter your 6-digit PIN.", e);
+                }
+            });
+        } catch (Exception e) {
+            call.reject("Biometric authentication is unavailable. Enter your 6-digit PIN.", e);
+        }
+    }
+
     @PluginMethod
     public void getSecureValue(PluginCall call) {
         String key = call.getString("key", "");
