@@ -20,8 +20,8 @@ function inspectBackup(raw: string): { data: BackupShape; summary: string } {
   const parsed = JSON.parse(raw) as Partial<BackupShape>;
   if (!parsed || ![1, 2, 3].includes(Number(parsed.version)) || !Array.isArray(parsed.transactions) ||
       !Array.isArray(parsed.loans) ||
-      (parsed.version >= 2 && !Array.isArray(parsed.customCategories)) ||
-      (parsed.version >= 3 && !Array.isArray(parsed.accounts)) ||
+      (Number(parsed.version) >= 2 && !Array.isArray(parsed.customCategories)) ||
+      (Number(parsed.version) >= 3 && !Array.isArray(parsed.accounts)) ||
       (parsed.customCategories !== undefined && !Array.isArray(parsed.customCategories))) {
     throw new Error('Invalid backup file. Required transactions, loans and backup version are missing.');
   }
