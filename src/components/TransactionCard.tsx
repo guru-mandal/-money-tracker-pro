@@ -11,6 +11,7 @@ interface TransactionCardProps {
   masked: boolean;
   onSelect: (tx: Transaction) => void;
   hideDate?: boolean;
+  compact?: boolean;
 }
 
 export const TransactionCard: React.FC<TransactionCardProps> = ({
@@ -20,6 +21,7 @@ export const TransactionCard: React.FC<TransactionCardProps> = ({
   masked,
   onSelect,
   hideDate = false,
+  compact = false,
 }) => {
   const category = categories.find((c) => c.id === transaction.categoryId);
   const linkedLoan = transaction.linkedLoanId
@@ -54,11 +56,11 @@ export const TransactionCard: React.FC<TransactionCardProps> = ({
     <button
       type="button"
       onClick={() => onSelect(transaction)}
-      className="w-full text-left glass-card rounded-2xl p-3.5 transition-transform duration-150 active:scale-[0.985] hover:border-emerald-400/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/60"
+      className={"w-full text-left glass-card rounded-2xl transition-transform duration-150 active:scale-[0.985] hover:border-emerald-400/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/60 " + (compact ? "p-3" : "p-3.5")}
     >
       <div className="flex items-start gap-3">
         <div
-          className="w-10 h-10 rounded-full shrink-0 flex items-center justify-center border"
+          className={"rounded-full shrink-0 flex items-center justify-center border " + (compact ? "h-9 w-9" : "w-10 h-10")}
           style={{
             backgroundColor: `${iconColor}18`,
             borderColor: `${iconColor}35`,
@@ -75,7 +77,7 @@ export const TransactionCard: React.FC<TransactionCardProps> = ({
         <div className="flex-1 min-w-0">
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
-              <p className="text-[14px] font-semibold text-slate-100 truncate leading-snug">
+              <p className={"font-semibold text-slate-100 truncate leading-snug " + (compact ? "text-[13px]" : "text-[14px]")}>
                 {displayTitle}
               </p>
               {!isLoanReceived && transaction.notes ? (
@@ -107,7 +109,7 @@ export const TransactionCard: React.FC<TransactionCardProps> = ({
               ) : null}
             </div>
           ) : (
-            <div className="mt-2 flex flex-wrap items-center gap-1.5">
+            <div className={"mt-2 flex flex-wrap items-center gap-1.5 " + (compact ? "hidden" : "")}>
               <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-medium bg-white/[0.05] text-slate-300 border border-white/[0.08]">
                 {transaction.categoryName}
               </span>
@@ -128,8 +130,8 @@ export const TransactionCard: React.FC<TransactionCardProps> = ({
             </div>
           )}
 
-          <div className="mt-1.5 flex items-center justify-between gap-2 text-[11px] text-slate-400">
-            <span className="truncate">{channelSummary || 'Direct entry'}</span>
+          <div className="mt-1.5 flex items-center justify-between gap-2 text-[10px] text-slate-400">
+            <span className={"inline-flex max-w-[78%] truncate rounded-md border border-emerald-400/12 bg-emerald-400/[.06] px-2 py-1 " + (compact ? "text-[9px] text-emerald-200/90" : "text-[11px]")}>{channelSummary || 'Direct entry'}</span>
             {!hideDate ? <span className="shrink-0 whitespace-nowrap tabular-nums">{formatDisplayDate(transaction.date)}</span> : null}
           </div>
         </div>
