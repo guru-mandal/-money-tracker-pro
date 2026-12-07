@@ -163,7 +163,8 @@ export const CloudBackupPanel: React.FC<BackupPanelProps> = ({ onExportJson, onI
   };
 
   const handleExport = async () => {
-    const filename = `money-tracker-backup-${getTodayISO()}.json`;
+    const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
+    const filename = `money-tracker-backup-${timestamp}.json`;
     const result = await exportJsonBackupNativeOrWeb(onExportJson(), filename);
     notify(result.message, !result.success);
   };
