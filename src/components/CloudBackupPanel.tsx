@@ -13,23 +13,25 @@ interface BackupShape {
   transactions: unknown[];
   loans: Array<{ installments?: Array<{ status?: string }> }>;
   customCategories?: unknown[];
+  accounts?: unknown[];
 }
 
 function inspectBackup(raw: string): { data: BackupShape; summary: string } {
   const parsed = JSON.parse(raw) as Partial<BackupShape>;
-  if (!parsed || ![1, 2].includes(Number(parsed.version)) || !Array.isArray(parsed.transactions) ||
+  if (!parsed || ![1, 2, 3].includes(Number(parsed.version)) || !Array.isArray(parsed.transactions) ||
       !Array.isArray(parsed.loans) ||
-      (parsed.version === 2 && !Array.isArray(parsed.customCategories)) ||
+      (parsed.version >= 2 && !Array.isArray(parsed.customCategories)) ||
+      (parsed.version >= 3 && !Array.isArray(parsed.accounts)) ||
       (parsed.customCategories !== undefined && !Array.isArray(parsed.customCategories))) {
     throw new Error('Invalid backup file. Required transactions, loans and backup version are missing.');
   }
-  if (parsed.transactions.length > 100000 || parsed.loans.length > 10000 || (parsed.customCategories?.length ?? 0) > 1000) {
+  if (parsed.transactions.length > 100000 || parsed.loans.length > 10000 || (parsed.customCategories?.length ?? 0) > 1000 || (parsed.accounts?.length ?? 0) > 1000) {
     throw new Error('Backup contains an unexpected amount of data.');
   }
   const data = parsed as BackupShape;
   const activeLoans = data.loans.filter((loan) => Array.isArray(loan.installments) &&
     loan.installments.some((item) => item.status !== 'paid')).length;
-  return { data, summary: `Found ${data.transactions.length} Transactions & ${activeLoans} Active Loans · ${(data.customCategories || []).length} Custom Categories` };
+  return { data, summary: `Found ${data.transactions.length} Transactions · ${activeLoans} Active Loans · ${(data.customCategories || []).length} Categories · ${(data.accounts || []).length} Accounts` };
 }
 
 function formatBackupDate(value: string): string {
