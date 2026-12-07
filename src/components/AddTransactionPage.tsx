@@ -13,6 +13,7 @@ import {
 import { AddTransactionInput } from '../store/useFinanceStore';
 import { FinanceAccount, Transaction } from '../types/finance';
 import { formatDisplayDate, getTodayISO } from '../utils/format';
+import { calculateAccountBalances } from '../utils/financeMath';
 import { renderCategoryIcon } from '../utils/icons';
 import { ReasonPickerPage } from './ReasonPickerPage';
 
@@ -22,6 +23,7 @@ interface AddTransactionPageProps {
   expenseCategories: CategoryItem[];
   incomeCategories: CategoryItem[];
   accounts: FinanceAccount[];
+  transactions: Transaction[];
   pendingEmiContext?: PendingEmiPaymentContext | null;
   reasonPickerOpen: boolean;
   onSetReasonPickerOpen: (open: boolean) => void;
@@ -86,6 +88,10 @@ export const AddTransactionPage: React.FC<AddTransactionPageProps> = ({
   const walletOptions = accounts.filter((account) => account.type === 'wallet').map((account) => account.name);
   const creditCards = accounts.filter((account) => account.type === 'credit_card').map((account) => account.name);
   const [error, setError] = useState<string>('');
+  const transactionsForBalance = React.useMemo(
+    () => (initialTransaction ? accounts.length >= 0 ? [] : [] : []),
+    [initialTransaction, accounts],
+  );
 
   useEffect(() => {
     if (pendingEmiContext) {
@@ -120,6 +126,40 @@ export const AddTransactionPage: React.FC<AddTransactionPageProps> = ({
       setError('Please select a reason.');
       return;
     }
+    if (txType === 'expense') {
+      if (!expenseMethod) { setError('Select the payment method.'); return; }
+      if (expenseMethod === 'UPI' && (!upiApp || !expenseBank)) { setError('Select the UPI app and bank account used for payment.'); return; }
+      if (expenseMethod === 'Wallet' && !walletName) { setError('Select the wallet used for payment.'); return; }
+      if (expenseMethod === 'Credit Card' && !creditCardName) { setError('Select the credit card used for payment.'); return; }
+
+      // Check the selected source account, excluding the transaction being edited.
+      const balanceRows = transactionsForBalance;
+      const balances = calculateAccountBalances(balanceRows, accounts);
+      let available = 0;
+      let sourceLabel = '';
+      if (expenseMethod === 'Cash') {
+        available = balances.cashBalance;
+        sourceLabel = 'Cash';
+      } else if (expenseMethod === 'UPI') {
+        available = balances.banks[expenseBank] ?? 0;
+        sourceLabel = expenseBank;
+      } else if (expenseMethod === 'Wallet') {
+        available = balances.wallets[walletName] ?? 0;
+        sourceLabel = walletName;
+      } else {
+        const card = accounts.find((account) => account.type === 'credit_card' && account.name === creditCardName);
+        const used = balances.creditCards[creditCardName] ?? 0;
+        available = card?.creditLimit && card.creditLimit > 0 ? card.creditLimit - used : Number.POSITIVE_INFINITY;
+        sourceLabel = creditCardName;
+      }
+      if (numericAmount > available + 0.000001) {
+        setError(Number.isFinite(available)
+          ? `Insufficient balance in ${sourceLabel}. Available: ₹${Math.max(0, available).toFixed(2)}. You cannot spend ₹${numericAmount.toFixed(2)}.`
+          : 'Insufficient available credit on this card.');
+        return;
+      }
+    }
+
     if (isCreditCardBill) {
       if (!creditCardName) { setError('Select the credit card whose bill you are paying.'); return; }
       if (!expenseMethod || expenseMethod === 'Credit Card') { setError('Select how you are paying this credit card bill.'); return; }
