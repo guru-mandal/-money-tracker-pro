@@ -1,9 +1,9 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { decryptFinanceData, encryptFinanceData, isNativeFinanceStorage } from '../utils/capacitorBridge';
+import { calculateAccountBalances, calculateFinancialTotals, calculateMonthlyTotals, removeCustomCategory, renameCustomCategory } from '../utils/financeMath';
 import {
-  BANK_ACCOUNTS,
   CategoryIconName,
   CategoryItem,
-  CREDIT_CARDS,
   DEFAULT_EXPENSE_CATEGORIES,
   DEFAULT_INCOME_CATEGORIES,
   ExpensePaymentMethod,
@@ -13,18 +13,18 @@ import {
   MoneyTrackerBackup,
   ReceivedMethod,
   Transaction,
-  WALLET_OPTIONS,
 } from '../types/finance';
 import {
   addMonthsToISO,
   formatCompactChannel,
   generateId,
   getCurrentMonthKey,
-  getMonthKeyFromISO,
 } from '../utils/format';
 
 const STORAGE_KEY = 'money_tracker_v1_data';
 const PREVIOUS_STORAGE_KEY = 'money_tracker_v1_data_previous';
+const ENCRYPTED_STORAGE_KEY = 'money_tracker_v1_data_encrypted';
+const ENCRYPTED_PREVIOUS_STORAGE_KEY = 'money_tracker_v1_data_encrypted_previous';
 
 interface PersistedState {
   transactions: Transaction[];
@@ -45,11 +45,11 @@ function parsePersistedState(raw: string | null): PersistedState | null {
   try {
     const parsed = JSON.parse(raw) as Partial<PersistedState>;
     if (!parsed || !Array.isArray(parsed.transactions) || !Array.isArray(parsed.loans) ||
-        !Array.isArray(parsed.customCategories)) return null;
+        (parsed.customCategories !== undefined && !Array.isArray(parsed.customCategories))) return null;
     return {
       transactions: parsed.transactions,
       loans: parsed.loans,
-      customCategories: parsed.customCategories,
+      customCategories: Array.isArray(parsed.customCategories) ? parsed.customCategories : [],
       privacyMasked: Boolean(parsed.privacyMasked),
     };
   } catch {
@@ -107,20 +107,89 @@ export interface AddLoanInput {
 }
 
 export function useFinanceStore() {
-  const [state, setState] = useState<PersistedState>(loadFromStorage);
+  const [state, setState] = useState<PersistedState>(EMPTY_STATE);
+  const [isHydrated, setIsHydrated] = useState(false);
+  const [storageError, setStorageError] = useState('');
+  const writeSequence = useRef(0);
 
   useEffect(() => {
+    let active = true;
+    const hydrate = async () => {
+      try {
+        if (isNativeFinanceStorage()) {
+          const encrypted = localStorage.getItem(ENCRYPTED_STORAGE_KEY);
+          const encryptedPrevious = localStorage.getItem(ENCRYPTED_PREVIOUS_STORAGE_KEY);
+          if (encrypted) {
+            try {
+              const parsed = parsePersistedState(await decryptFinanceData(encrypted));
+              if (!parsed) throw new Error('Encrypted finance data has an invalid structure.');
+              if (active) setState(parsed);
+            } catch (primaryError) {
+              if (!encryptedPrevious) throw primaryError;
+              const fallback = parsePersistedState(await decryptFinanceData(encryptedPrevious));
+              if (!fallback) throw primaryError;
+              if (active) {
+                setState(fallback);
+                localStorage.setItem(ENCRYPTED_STORAGE_KEY, encryptedPrevious);
+              }
+            }
+          } else {
+            const legacy = parsePersistedState(localStorage.getItem(STORAGE_KEY)) ||
+              parsePersistedState(localStorage.getItem(PREVIOUS_STORAGE_KEY));
+            if (legacy) {
+              const ciphertext = await encryptFinanceData(JSON.stringify(legacy));
+              if (!active) return;
+              localStorage.setItem(ENCRYPTED_STORAGE_KEY, ciphertext);
+              localStorage.removeItem(STORAGE_KEY);
+              localStorage.removeItem(PREVIOUS_STORAGE_KEY);
+              setState(legacy);
+            } else if (localStorage.getItem(STORAGE_KEY) || localStorage.getItem(PREVIOUS_STORAGE_KEY)) {
+              throw new Error('Old finance data could not be read. Existing files were kept untouched.');
+            }
+          }
+        } else {
+          setState(loadFromStorage());
+        }
+        if (active) setIsHydrated(true);
+      } catch (error) {
+        if (active) setStorageError(error instanceof Error ? error.message : 'Secure finance storage is unavailable.');
+      }
+    };
+    void hydrate();
+    return () => { active = false; };
+  }, []);
+
+  useEffect(() => {
+    if (!isHydrated || storageError) return;
+    const snapshot = JSON.stringify(state);
+    if (isNativeFinanceStorage()) {
+      const sequence = ++writeSequence.current;
+      void encryptFinanceData(snapshot).then((ciphertext) => {
+        if (sequence !== writeSequence.current) return;
+        const previous = localStorage.getItem(ENCRYPTED_STORAGE_KEY);
+        if (previous && previous !== ciphertext) {
+          localStorage.setItem(ENCRYPTED_PREVIOUS_STORAGE_KEY, previous);
+        }
+        localStorage.setItem(ENCRYPTED_STORAGE_KEY, ciphertext);
+        localStorage.removeItem(STORAGE_KEY);
+        localStorage.removeItem(PREVIOUS_STORAGE_KEY);
+      }).catch((error) => {
+        if (sequence === writeSequence.current) {
+          setStorageError(error instanceof Error ? error.message : 'Could not save encrypted finance data.');
+        }
+      });
+      return;
+    }
     try {
-      const nextSnapshot = JSON.stringify(state);
       const previousSnapshot = localStorage.getItem(STORAGE_KEY);
-      if (previousSnapshot && previousSnapshot !== nextSnapshot) {
+      if (previousSnapshot && previousSnapshot !== snapshot) {
         localStorage.setItem(PREVIOUS_STORAGE_KEY, previousSnapshot);
       }
-      localStorage.setItem(STORAGE_KEY, nextSnapshot);
+      localStorage.setItem(STORAGE_KEY, snapshot);
     } catch {
-      // Keep the in-memory session usable if device storage is full or unavailable.
+      setStorageError('Local storage is full or unavailable. Export a backup before continuing.');
     }
-  }, [state]);
+  }, [state, isHydrated, storageError]);
 
   const expenseCategories = useMemo(
     () => [
@@ -165,6 +234,26 @@ export function useFinanceStore() {
     },
     [],
   );
+
+  const updateCustomCategory = useCallback((
+    categoryId: string,
+    updates: { name: string; icon: CategoryIconName; color: string },
+  ) => {
+    const name = updates.name.trim();
+    if (!name) return;
+    setState((prev) => {
+      const updated = renameCustomCategory(prev.customCategories, prev.transactions, categoryId, { ...updates, name });
+      if (!updated) return prev;
+      return { ...prev, customCategories: updated.categories, transactions: updated.transactions };
+    });
+  }, []);
+
+  const deleteCustomCategory = useCallback((categoryId: string) => {
+    setState((prev) => ({
+      ...prev,
+      customCategories: removeCustomCategory(prev.customCategories, categoryId),
+    }));
+  }, []);
 
   const addTransaction = useCallback((input: AddTransactionInput): Transaction => {
     const newTx: Transaction = {
@@ -521,97 +610,28 @@ export function useFinanceStore() {
     try {
       localStorage.removeItem(STORAGE_KEY);
       localStorage.removeItem(PREVIOUS_STORAGE_KEY);
+      localStorage.removeItem(ENCRYPTED_STORAGE_KEY);
+      localStorage.removeItem(ENCRYPTED_PREVIOUS_STORAGE_KEY);
     } catch {
       // ignore
     }
   }, []);
 
   // Financial aggregates
-  const { allTimeIncome, totalBalance, currentMonthNet } = useMemo(() => {
-    const currentMonth = getCurrentMonthKey();
-    let incomeSum = 0;
-    let totalCredits = 0;
-    let totalDebits = 0;
-    let monthCredits = 0;
-    let monthDebits = 0;
-
-    for (const tx of state.transactions) {
-      const isCredit = tx.type === 'income' || tx.type === 'loan_received';
-      if (tx.type === 'income') {
-        incomeSum += tx.amount;
-      }
-      if (isCredit) {
-        totalCredits += tx.amount;
-        if (getMonthKeyFromISO(tx.date) === currentMonth) {
-          monthCredits += tx.amount;
-        }
-      } else if (tx.categoryId !== 'exp_credit_card_bill') {
-        // Paying a card bill is a transfer against an existing card liability, not a second expense.
-        totalDebits += tx.amount;
-        if (getMonthKeyFromISO(tx.date) === currentMonth) {
-          monthDebits += tx.amount;
-        }
-      }
-    }
-
-    return {
-      allTimeIncome: incomeSum,
-      totalBalance: totalCredits - totalDebits,
-      currentMonthNet: monthCredits - monthDebits,
-    };
-  }, [state.transactions]);
-
-  const getMonthlyOverview = useCallback(
-    (monthKey: string) => {
-      let credit = 0;
-      let debit = 0;
-      for (const tx of state.transactions) {
-        if (getMonthKeyFromISO(tx.date) !== monthKey) continue;
-        if (tx.type === 'income' || tx.type === 'loan_received') {
-          credit += tx.amount;
-        } else if (tx.categoryId !== 'exp_credit_card_bill') {
-          debit += tx.amount;
-        }
-      }
-      return { credit, debit };
-    },
+  const { allTimeIncome, totalBalance, currentMonthNet } = useMemo(
+    () => calculateFinancialTotals(state.transactions, getCurrentMonthKey()),
     [state.transactions],
   );
 
-  const accountBalances = useMemo(() => {
-    const banks: Record<string, number> = {};
-    for (const b of BANK_ACCOUNTS) banks[b] = 0;
+  const getMonthlyOverview = useCallback(
+    (monthKey: string) => calculateMonthlyTotals(state.transactions, monthKey),
+    [state.transactions],
+  );
 
-    const wallets: Record<string, number> = {};
-    for (const w of WALLET_OPTIONS) wallets[w] = 0;
-
-    const creditCards: Record<string, number> = {};
-    for (const c of CREDIT_CARDS) creditCards[c] = 0;
-
-    let cashBalance = 0;
-
-    for (const tx of state.transactions) {
-      const isCredit = tx.type === 'income' || tx.type === 'loan_received';
-      if (tx.categoryId === 'exp_credit_card_bill' && tx.creditCardName) {
-        // A bill payment reduces the selected card's outstanding spend and debits its funding source.
-        creditCards[tx.creditCardName] = (creditCards[tx.creditCardName] || 0) - tx.amount;
-        if (tx.paymentMethod === 'Cash') cashBalance -= tx.amount;
-        else if (tx.paymentMethod === 'Wallet' && tx.walletName) wallets[tx.walletName] = (wallets[tx.walletName] || 0) - tx.amount;
-        else if (tx.bankAccount) banks[tx.bankAccount] = (banks[tx.bankAccount] || 0) - tx.amount;
-      } else if (tx.paymentMethod === 'Cash') {
-        cashBalance += isCredit ? tx.amount : -tx.amount;
-      } else if (tx.paymentMethod === 'Wallet' && tx.walletName) {
-        wallets[tx.walletName] = (wallets[tx.walletName] || 0) + (isCredit ? tx.amount : -tx.amount);
-      } else if (tx.paymentMethod === 'Credit Card' && tx.creditCardName) {
-        // Card purchases increase the outstanding amount.
-        creditCards[tx.creditCardName] = (creditCards[tx.creditCardName] || 0) + tx.amount;
-      } else if (tx.bankAccount) {
-        banks[tx.bankAccount] = (banks[tx.bankAccount] || 0) + (isCredit ? tx.amount : -tx.amount);
-      }
-    }
-
-    return { banks, wallets, creditCards, cashBalance };
-  }, [state.transactions]);
+  const accountBalances = useMemo(
+    () => calculateAccountBalances(state.transactions),
+    [state.transactions],
+  );
 
   const sortedTransactions = useMemo(
     () =>
@@ -623,6 +643,9 @@ export function useFinanceStore() {
   );
 
   return {
+    isHydrated,
+    storageError,
+    customCategories: state.customCategories,
     transactions: sortedTransactions,
     loans: state.loans,
     expenseCategories,
@@ -635,6 +658,8 @@ export function useFinanceStore() {
     accountBalances,
     togglePrivacyMask,
     addCustomCategory,
+    updateCustomCategory,
+    deleteCustomCategory,
     addTransaction,
     updateTransaction,
     deleteTransaction,

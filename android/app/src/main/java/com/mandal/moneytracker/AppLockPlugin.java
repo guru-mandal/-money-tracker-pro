@@ -1,11 +1,11 @@
 package com.mandal.moneytracker;
 
-import android.content.Context;
 import android.content.SharedPreferences;
 import android.os.Build;
 import android.util.Base64;
 
 import androidx.biometric.BiometricPrompt;
+import androidx.biometric.BiometricManager;
 import androidx.security.crypto.EncryptedSharedPreferences;
 import androidx.security.crypto.MasterKey;
 import androidx.core.content.ContextCompat;
@@ -16,7 +16,6 @@ import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
 
-import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.SecureRandom;
 import java.util.Locale;
@@ -192,8 +191,8 @@ public class AppLockPlugin extends Plugin {
         BiometricPrompt.PromptInfo info = new BiometricPrompt.PromptInfo.Builder()
             .setTitle("Unlock Money Tracker")
             .setSubtitle("Verify with fingerprint or your device screen lock")
-            .setAllowedAuthenticators(BiometricPrompt.Authenticators.BIOMETRIC_STRONG |
-                BiometricPrompt.Authenticators.DEVICE_CREDENTIAL)
+            .setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_STRONG |
+                BiometricManager.Authenticators.DEVICE_CREDENTIAL)
             .build();
         prompt.authenticate(info);
     }
@@ -225,6 +224,37 @@ public class AppLockPlugin extends Plugin {
         if (!key.startsWith("backup_")) { call.reject("Invalid secure setting key."); return; }
         prefs().edit().remove(key).commit();
         call.resolve();
+    }
+
+
+
+    @PluginMethod
+    public void encryptFinanceData(PluginCall call) {
+        String plaintext = call.getString("plaintext");
+        if (plaintext == null) { call.reject("Finance data is missing."); return; }
+        new Thread(() -> {
+            try {
+                JSObject out = new JSObject();
+                out.put("ciphertext", FinanceDataCrypto.encrypt(plaintext));
+                getActivity().runOnUiThread(() -> call.resolve(out));
+            } catch (Exception e) {
+                getActivity().runOnUiThread(() -> call.reject("Could not encrypt finance data with Android Keystore.", e));
+            }
+        }, "finance-encrypt").start();
+    }
+
+    @PluginMethod
+    public void decryptFinanceData(PluginCall call) {
+        String ciphertext = call.getString("ciphertext");
+        new Thread(() -> {
+            try {
+                JSObject out = new JSObject();
+                out.put("plaintext", FinanceDataCrypto.decrypt(ciphertext));
+                getActivity().runOnUiThread(() -> call.resolve(out));
+            } catch (Exception e) {
+                getActivity().runOnUiThread(() -> call.reject("Could not decrypt finance data. The secure key may be unavailable or the data may be damaged.", e));
+            }
+        }, "finance-decrypt").start();
     }
 
 }
