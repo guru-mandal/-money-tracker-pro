@@ -112,7 +112,7 @@ test('deleting a custom category does not delete transaction history', () => {
 });
 
 
-test('total balance includes bank and wallet opening funds and subtracts opening card debt', () => {
+test('total balance includes liquid funds only and never subtracts credit-card used debt', () => {
   const accounts: FinanceAccount[] = [
     { id: 'b1', name: 'HDFC', type: 'bank', openingBalance: 100 },
     { id: 'w1', name: 'Wallet', type: 'wallet', openingBalance: 50 },
@@ -123,5 +123,18 @@ test('total balance includes bank and wallet opening funds and subtracts opening
     tx({ id: 'card-spend', amount: 40, paymentMethod: 'Credit Card', creditCardName: 'Card' }),
     tx({ id: 'card-bill', amount: 10, categoryId: 'exp_credit_card_bill', creditCardName: 'Card', bankAccount: 'HDFC', paymentMethod: 'UPI' }),
   ];
-  assert.equal(calculateFinancialTotals(rows, '2026-12', accounts).totalBalance, 60);
+  assert.equal(calculateFinancialTotals(rows, '2026-12', accounts).totalBalance, 110);
+});
+
+
+test('credit-card already-used amount alone cannot make total liquid balance negative', () => {
+  const accounts: FinanceAccount[] = [
+    { id: 'b1', name: 'Bank', type: 'bank', openingBalance: 0 },
+    { id: 'c1', name: 'Card', type: 'credit_card', openingBalance: 1799.46, creditLimit: 5000 },
+  ];
+  const totals = calculateFinancialTotals([], '2026-12', accounts);
+  const balances = calculateAccountBalances([], accounts);
+  assert.equal(totals.totalBalance, 0);
+  assert.equal(balances.creditCards.Card, 1799.46);
+  assert.equal(accounts[1].creditLimit! - balances.creditCards.Card, 3200.54);
 });
