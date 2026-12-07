@@ -50,8 +50,8 @@ export const HistoryView: React.FC<HistoryViewProps> = ({ transactions, categori
 
   const monthKeys = useMemo(() => {
     const current = getCurrentMonthKey();
-    let start = shiftMonthKey(current, -5);
-    let end = current;
+    let start = shiftMonthKey(current, -4);
+    let end = shiftMonthKey(current, 1);
     if (selectedMonth < start) start = selectedMonth;
     if (selectedMonth > end) end = selectedMonth;
     const keys: string[] = [];
