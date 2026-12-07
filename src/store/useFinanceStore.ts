@@ -36,6 +36,11 @@ interface PersistedState {
   privacyMasked: boolean;
 }
 
+function ensurePrimaryAccount(accounts: FinanceAccount[]): FinanceAccount[] {
+  if (accounts.some((account) => account.isPrimary)) return accounts;
+  return accounts.map((account, index) => ({ ...account, isPrimary: index === 0 }));
+}
+
 const EMPTY_STATE: PersistedState = {
   transactions: [],
   loans: [],
@@ -54,7 +59,7 @@ function parsePersistedState(raw: string | null): PersistedState | null {
       transactions: parsed.transactions,
       loans: parsed.loans,
       customCategories: Array.isArray(parsed.customCategories) ? parsed.customCategories : [],
-      accounts: Array.isArray(parsed.accounts) ? parsed.accounts : DEFAULT_FINANCE_ACCOUNTS,
+      accounts: ensurePrimaryAccount(Array.isArray(parsed.accounts) ? parsed.accounts : DEFAULT_FINANCE_ACCOUNTS),
       privacyMasked: Boolean(parsed.privacyMasked),
     };
   } catch {
@@ -223,9 +228,13 @@ export function useFinanceStore() {
     if (state.accounts.some((account) => account.type === input.type && account.name.toLowerCase() === name.toLowerCase())) {
       return { ok: false, message: 'An account with this name already exists.' };
     }
-    const account: FinanceAccount = { ...input, id: generateId('account'), name, isDefault: false };
-    setState((prev) => ({ ...prev, accounts: [...prev.accounts, account] }));
-    return { ok: true, message: 'Account added.' };
+    const makePrimary = input.isPrimary === true || !state.accounts.some((account) => account.isPrimary);
+    const account: FinanceAccount = { ...input, isPrimary: makePrimary, id: generateId('account'), name, isDefault: false };
+    setState((prev) => ({
+      ...prev,
+      accounts: [...prev.accounts.map((item) => makePrimary ? { ...item, isPrimary: false } : item), account],
+    }));
+    return { ok: true, message: makePrimary ? 'Account added and set as primary.' : 'Account added.' };
   }, [state.accounts]);
 
   const updateFinanceAccount = useCallback((id: string, input: Omit<FinanceAccount, 'id' | 'isDefault'>) => {
@@ -236,9 +245,14 @@ export function useFinanceStore() {
     }
     const existing = state.accounts.find((account) => account.id === id);
     if (!existing) return { ok: false, message: 'Account not found.' };
+    const makePrimary = input.isPrimary === true;
     setState((prev) => ({
       ...prev,
-      accounts: prev.accounts.map((account) => account.id === id ? { ...account, ...input, name } : account),
+      accounts: prev.accounts.map((account) => ({
+        ...account,
+        ...(account.id === id ? { ...input, name, isPrimary: input.isPrimary ?? account.isPrimary } : {}),
+        ...(makePrimary && account.id !== id ? { isPrimary: false } : {}),
+      })),
       transactions: prev.transactions.map((tx) => ({
         ...tx,
         bankAccount: existing.type === 'bank' && tx.bankAccount === existing.name ? name : tx.bankAccount,
@@ -250,7 +264,7 @@ export function useFinanceStore() {
         creditedBank: existing.type === 'bank' && loan.creditedBank === existing.name ? name : loan.creditedBank,
       })),
     }));
-    return { ok: true, message: 'Account updated.' };
+    return { ok: true, message: makePrimary ? 'Primary account updated.' : 'Account updated.' };
   }, [state.accounts]);
 
   const deleteFinanceAccount = useCallback((id: string) => {
@@ -645,7 +659,8 @@ export function useFinanceStore() {
         return typeof account.id === 'string' && typeof account.name === 'string' &&
           ['bank', 'wallet', 'credit_card'].includes(String(account.type)) &&
           typeof account.openingBalance === 'number' && Number.isFinite(account.openingBalance) &&
-          (account.creditLimit === undefined || (typeof account.creditLimit === 'number' && Number.isFinite(account.creditLimit) && account.creditLimit >= 0));
+          (account.creditLimit === undefined || (typeof account.creditLimit === 'number' && Number.isFinite(account.creditLimit) && account.creditLimit >= 0)) &&
+          (account.isPrimary === undefined || typeof account.isPrimary === 'boolean');
       };
       if (parsed.accounts && !parsed.accounts.every(validAccount)) {
         return { ok: false, message: 'Backup contains invalid account records. Nothing was restored.' };
@@ -655,7 +670,7 @@ export function useFinanceStore() {
         transactions: parsed.transactions,
         loans: parsed.loans,
         customCategories: parsed.customCategories || [],
-        accounts: parsed.accounts || DEFAULT_FINANCE_ACCOUNTS,
+        accounts: ensurePrimaryAccount(parsed.accounts || DEFAULT_FINANCE_ACCOUNTS),
         privacyMasked: Boolean(parsed.privacyMasked),
       };
       setState(nextState);

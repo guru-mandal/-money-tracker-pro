@@ -10,6 +10,7 @@ interface TransactionCardProps {
   loans: LoanRecord[];
   masked: boolean;
   onSelect: (tx: Transaction) => void;
+  hideDate?: boolean;
 }
 
 export const TransactionCard: React.FC<TransactionCardProps> = ({
@@ -18,6 +19,7 @@ export const TransactionCard: React.FC<TransactionCardProps> = ({
   loans,
   masked,
   onSelect,
+  hideDate = false,
 }) => {
   const category = categories.find((c) => c.id === transaction.categoryId);
   const linkedLoan = transaction.linkedLoanId
@@ -128,9 +130,7 @@ export const TransactionCard: React.FC<TransactionCardProps> = ({
 
           <div className="mt-1.5 flex items-center justify-between gap-2 text-[11px] text-slate-400">
             <span className="truncate">{channelSummary || 'Direct entry'}</span>
-            <span className="shrink-0 whitespace-nowrap tabular-nums">
-              {formatDisplayDate(transaction.date)}
-            </span>
+            {!hideDate ? <span className="shrink-0 whitespace-nowrap tabular-nums">{formatDisplayDate(transaction.date)}</span> : null}
           </div>
         </div>
       </div>
