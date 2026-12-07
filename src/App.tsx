@@ -10,6 +10,7 @@ import {
   UserCircle2,
 } from 'lucide-react';
 import { AddLoanPage } from './components/AddLoanPage';
+import { AccountSetupPage } from './components/AccountSetupPage';
 import { AddTransactionPage } from './components/AddTransactionPage';
 import { EmiManagerView } from './components/EmiManagerView';
 import { HistoryView } from './components/HistoryView';
@@ -38,6 +39,7 @@ function FinanceApp() {
   const [pendingEmiContext, setPendingEmiContext] =
     useState<PendingEmiPaymentContext | null>(null);
   const [addLoanOpen, setAddLoanOpen] = useState(false);
+  const [accountSetupOpen, setAccountSetupOpen] = useState(false);
 
   // Drawers
   const [selectedTx, setSelectedTx] = useState<Transaction | null>(null);
@@ -57,6 +59,7 @@ function FinanceApp() {
     activeLoanId,
     quickAddOpen,
     activeTab,
+    accountSetupOpen,
   });
 
   backStateRef.current = {
@@ -67,6 +70,7 @@ function FinanceApp() {
     activeLoanId,
     quickAddOpen,
     activeTab,
+    accountSetupOpen,
   };
 
   useEffect(() => {
@@ -74,6 +78,10 @@ function FinanceApp() {
 
     const unsubscribe = subscribeAndroidBackButton(() => {
       const s = backStateRef.current;
+      if (s.accountSetupOpen) {
+        setAccountSetupOpen(false);
+        return true;
+      }
       if (s.reasonPickerOpen) {
         setReasonPickerOpen(false);
         return true;
@@ -173,9 +181,9 @@ function FinanceApp() {
 
             <button
               type="button"
-              onClick={() => setActiveTab('more')}
-              aria-label="Profile and Backup"
-              title="Accounts & Backup"
+              onClick={() => setAccountSetupOpen(true)}
+              aria-label="Account Setup"
+              title="Account Setup"
               className={`min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center transition-colors ${
                 activeTab === 'more'
                   ? 'text-emerald-400 bg-emerald-400/10'
@@ -244,6 +252,16 @@ function FinanceApp() {
           />
         ) : null}
       </main>
+
+      {accountSetupOpen ? (
+        <AccountSetupPage
+          accounts={store.accounts}
+          balances={store.accountBalances}
+          onUpdate={store.updateFinanceAccount}
+          onAdd={store.addFinanceAccount}
+          onBack={() => setAccountSetupOpen(false)}
+        />
+      ) : null}
 
       {/* Upgraded "+" Glassmorphic Action Sheet */}
       <QuickAddSheet
