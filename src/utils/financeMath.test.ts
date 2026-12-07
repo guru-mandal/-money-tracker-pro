@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { CategoryItem, Transaction } from '../types/finance';
+import { CategoryItem, FinanceAccount, Transaction } from '../types/finance';
 import { addMonthsToISO } from './format';
 import { calculateAccountBalances, calculateFinancialTotals, calculateMonthlyTotals, removeCustomCategory, renameCustomCategory } from './financeMath';
 
@@ -32,6 +32,22 @@ test('card purchase increases outstanding and bill payment reduces it while debi
   const balances = calculateAccountBalances(rows);
   assert.equal(balances.creditCards['SBM Rupay Credit Card'], 500);
   assert.equal(balances.banks['HDFC Bank'], -700);
+});
+
+test('custom bank, wallet and credit-card opening balances are included', () => {
+  const accounts: FinanceAccount[] = [
+    { id: 'b1', name: 'My Bank', type: 'bank', openingBalance: 5000 },
+    { id: 'w1', name: 'My Wallet', type: 'wallet', openingBalance: 250 },
+    { id: 'c1', name: 'My Card', type: 'credit_card', openingBalance: 1200, creditLimit: 10000 },
+  ];
+  const balances = calculateAccountBalances([
+    tx({ id: 'bank-out', amount: 500, bankAccount: 'My Bank' }),
+    tx({ id: 'wallet-out', amount: 50, paymentMethod: 'Wallet', walletName: 'My Wallet' }),
+    tx({ id: 'card-spend', amount: 800, paymentMethod: 'Credit Card', creditCardName: 'My Card' }),
+  ], accounts);
+  assert.equal(balances.banks['My Bank'], 4500);
+  assert.equal(balances.wallets['My Wallet'], 200);
+  assert.equal(balances.creditCards['My Card'], 2000);
 });
 
 test('cash and wallet income/expense update their respective balances', () => {
