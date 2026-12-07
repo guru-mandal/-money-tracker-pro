@@ -62,6 +62,8 @@ export const AddTransactionPage: React.FC<AddTransactionPageProps> = ({
       : initialTransaction?.notes || '',
   );
 
+  const isEmiPayment = Boolean(pendingEmiContext || initialTransaction?.linkedInstallmentId);
+
   const activeCategories = txType === 'expense' ? expenseCategories : incomeCategories;
 
   const [selectedCategoryId, setSelectedCategoryId] = useState<string>(() => {
@@ -212,34 +214,36 @@ export const AddTransactionPage: React.FC<AddTransactionPageProps> = ({
         className="flex-1 overflow-y-auto px-4 py-4 pb-24"
       >
         <div className="max-w-xl mx-auto space-y-4">
-          {/* Segmented Toggle */}
-          <div className="grid grid-cols-2 gap-1.5 p-1 rounded-2xl bg-[#111b16] border border-emerald-400/15">
-            <button
-              type="button"
-              onClick={() => handleTypeSwitch('expense')}
-              className={`min-h-[42px] rounded-xl text-xs font-bold transition-colors ${
-                txType === 'expense'
-                  ? 'bg-rose-500 text-white'
-                  : 'text-slate-400 hover:text-slate-200'
-              }`}
-            >
-              Expense
-            </button>
-            <button
-              type="button"
-              disabled={Boolean(pendingEmiContext || initialTransaction?.linkedInstallmentId)}
-              onClick={() => handleTypeSwitch('income')}
-              className={`min-h-[42px] rounded-xl text-xs font-bold transition-colors ${
-                txType === 'income'
-                  ? 'bg-emerald-400 text-[#0b110e]'
-                  : pendingEmiContext || initialTransaction?.linkedInstallmentId
-                  ? 'text-slate-600 cursor-not-allowed'
-                  : 'text-slate-400 hover:text-slate-200'
-              }`}
-            >
-              Income
-            </button>
-          </div>
+          {!isEmiPayment ? (
+            {/* Segmented Toggle */}
+            <div className="grid grid-cols-2 gap-1.5 p-1 rounded-2xl bg-[#111b16] border border-emerald-400/15">
+              <button
+                type="button"
+                onClick={() => handleTypeSwitch('expense')}
+                className={`min-h-[42px] rounded-xl text-xs font-bold transition-colors ${
+                  txType === 'expense'
+                    ? 'bg-rose-500 text-white'
+                    : 'text-slate-400 hover:text-slate-200'
+                }`}
+              >
+                Expense
+              </button>
+              <button
+                type="button"
+                disabled={Boolean(pendingEmiContext || initialTransaction?.linkedInstallmentId)}
+                onClick={() => handleTypeSwitch('income')}
+                className={`min-h-[42px] rounded-xl text-xs font-bold transition-colors ${
+                  txType === 'income'
+                    ? 'bg-emerald-400 text-[#0b110e]'
+                    : pendingEmiContext || initialTransaction?.linkedInstallmentId
+                    ? 'text-slate-600 cursor-not-allowed'
+                    : 'text-slate-400 hover:text-slate-200'
+                }`}
+              >
+                Income
+              </button>
+            </div>
+          ) : null}
 
           {pendingEmiContext ? (
             <div className="rounded-2xl bg-blue-500/10 border border-blue-400/25 px-3.5 py-2.5 text-xs text-blue-200">
