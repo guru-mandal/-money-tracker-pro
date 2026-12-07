@@ -15,7 +15,19 @@ interface Props {
 type Filter = 'all' | FinanceAccountType;
 type AccountValue = { current: string; limit: string };
 
-const monogram = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 3).map(word => word[0]).join('').toUpperCase().slice(0, 4);
+const monogram = (name: string) => {
+  const normalized = name.trim().toLowerCase();
+  if (normalized.includes('amazon')) return 'AMZ';
+  if (normalized.includes('sbm')) return 'SBM';
+  if (normalized.includes('utkarsh')) return 'UTK';
+  if (normalized.startsWith('canara')) return 'CB';
+  if (normalized.startsWith('bank of india')) return 'BOI';
+  if (normalized.startsWith('hdfc')) return 'HDFC';
+  if (normalized.startsWith('state bank')) return 'SBI';
+  const words = name.trim().split(/\s+/).filter(Boolean);
+  if (words.length === 1) return words[0].slice(0, 4).toUpperCase();
+  return words.slice(0, 3).map(word => word[0]).join('').toUpperCase().slice(0, 4);
+};
 
 export const AccountSetupPage: React.FC<Props> = ({ accounts, balances, masked = false, onUpdate, onAdd, onBack }) => {
   const [values, setValues] = useState<Record<string, AccountValue>>(() => Object.fromEntries(accounts.map(account => {
