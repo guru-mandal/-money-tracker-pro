@@ -81,7 +81,12 @@ export const AccountSetupPage: React.FC<Props> = ({ accounts, balances, masked =
   };
 
   const saveAll = () => {
-    const pending = accounts;
+    const pending = accounts.filter(account => {
+      const value = valueFor(account);
+      return Number(value.current) !== currentFor(account) ||
+        (account.type === 'credit_card' && Number(value.limit) !== Number(account.creditLimit ?? 0));
+    });
+    if (pending.length === 0) { setMessage('No unsaved account changes.'); return; }
     for (const account of pending) {
       const value = valueFor(account);
       const current = Number(value?.current);
