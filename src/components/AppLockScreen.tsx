@@ -11,6 +11,7 @@ type AppLockNative = {
   verifyPin(options: { pin: string }): Promise<VerifyResult>;
   verifyRecovery(options: { recoveryKey: string; answer: string }): Promise<VerifyResult>;
   resetPin(options: { pin: string }): Promise<void>;
+  getBiometricAvailability(): Promise<{ available: boolean; reason?: string }>;
   authenticateBiometric(): Promise<{ ok: boolean }>;
 };
 const AppLock = registerPlugin<AppLockNative>('AppLock');
@@ -103,17 +104,33 @@ export function AppLockScreen({ onUnlock }: AppLockScreenProps) {
     setPin((current) => current + digit);
   };
 
-  const handleBiometric = async () => {
+  const triggerBiometricAuth = async () => {
     if (busy) return;
     setBusy(true);
     setMessage('');
     try {
+      const bridgeAvailable =
+        Capacitor.isNativePlatform() &&
+        Capacitor.isPluginAvailable('AppLock') &&
+        typeof AppLock.getBiometricAvailability === 'function' &&
+        typeof AppLock.authenticateBiometric === 'function';
+      if (!bridgeAvailable) {
+        setMessage('Fingerprint unavailable on this build — enter your 6-digit PIN');
+        return;
+      }
+      const capability = await AppLock.getBiometricAvailability();
+      if (capability?.available !== true) {
+        setMessage('Fingerprint unavailable on this build — enter your 6-digit PIN');
+        return;
+      }
       const result = await AppLock.authenticateBiometric();
       if (result?.ok === true) onUnlock();
-      else setMessage('Device authentication was not confirmed.');
-    } catch (error) {
-      setMessage(error instanceof Error ? error.message : 'Device authentication was cancelled.');
-    } finally { setBusy(false); }
+      else setMessage('Biometric canceled or failed — enter 6-digit PIN');
+    } catch {
+      setMessage('Biometric canceled or failed — enter 6-digit PIN');
+    } finally {
+      setBusy(false);
+    }
   };
 
   const handleCreatePin = async () => {
@@ -192,7 +209,7 @@ export function AppLockScreen({ onUnlock }: AppLockScreenProps) {
             </div>
             <div className="app-keypad">
               {keypad.map((digit) => <button key={digit} type="button" className="app-key" onClick={() => enterDigit(digit)} disabled={busy || remainingSeconds > 0}>{digit}</button>)}
-              <button type="button" className="app-key app-biometric-key" aria-label="Unlock with fingerprint or device lock" onClick={handleBiometric} disabled={busy}><Fingerprint size={28} /></button>
+              <button type="button" className="app-key app-biometric-key" aria-label="Unlock with fingerprint or device lock" onClick={() => void triggerBiometricAuth()} disabled={busy}><Fingerprint size={28} /></button>
               <button type="button" className="app-key" onClick={() => enterDigit('0')} disabled={busy || remainingSeconds > 0}>0</button>
               <button type="button" className="app-key app-delete-key" aria-label="Backspace" onClick={() => { setPin((v) => v.slice(0, -1)); setMessage(''); }} disabled={busy || pin.length === 0}><Delete size={23} /></button>
             </div>
@@ -235,7 +252,7 @@ export function AppLockScreen({ onUnlock }: AppLockScreenProps) {
             {!verified ? (
               <>
                 <p>Verify with your device biometrics, or enter both your saved recovery key and security answer. Your finance data cannot be reset from this screen.</p>
-                <button type="button" className="app-unlock-button" disabled={busy} onClick={() => void (async () => { setBusy(true); try { const result = await AppLock.authenticateBiometric(); if (result?.ok !== true) throw new Error('Authentication was not confirmed.'); setVerified(true); setMessage('Identity verified. Set your new PIN below.'); } catch { setMessage('Biometric/device verification was cancelled. Use your recovery key or security answer below.'); } finally { setBusy(false); } })()}><Fingerprint size={19}/> Verify with fingerprint / device lock</button>
+                <button type="button" className="app-unlock-button" disabled={busy} onClick={() => void (async () => { setBusy(true); try { const bridgeAvailable = Capacitor.isNativePlatform() && Capacitor.isPluginAvailable('AppLock') && typeof AppLock.getBiometricAvailability === 'function' && typeof AppLock.authenticateBiometric === 'function'; if (!bridgeAvailable) throw new Error('unavailable'); const capability = await AppLock.getBiometricAvailability(); if (capability?.available !== true) throw new Error('unavailable'); const result = await AppLock.authenticateBiometric(); if (result?.ok !== true) throw new Error('failed'); setVerified(true); setMessage('Identity verified. Set your new PIN below.'); } catch { setMessage('Biometric canceled or failed — use your recovery key or security answer below.'); } finally { setBusy(false); } })()}><Fingerprint size={19}/> Verify with fingerprint / device lock</button>
                 <div className="app-sheet-divider"><span>OR USE OFFLINE RECOVERY</span></div>
                 <p className="app-recovery-question">{question || 'Your saved security question'}</p>
                 <input className="app-recovery-input" value={recoveryKeyInput} onChange={(e) => setRecoveryKeyInput(e.target.value)} placeholder="Saved master recovery key (XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX)" autoComplete="off" />
