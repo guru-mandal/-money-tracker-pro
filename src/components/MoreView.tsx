@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Plus, RotateCcw, Pencil, X, ShieldCheck, FileJson, ChevronRight, LockKeyhole, Star } from 'lucide-react';
+import { Plus, RotateCcw, Pencil, X, ShieldCheck, Cloud, FileJson, ChevronRight, LockKeyhole, Star } from 'lucide-react';
 import { CategoryIconName, CategoryItem, FinanceAccount, FinanceAccountType } from '../types/finance';
 import { CustomCategoryManager } from './CustomCategoryManager';
 import { CloudBackupPanel } from './CloudBackupPanel';
