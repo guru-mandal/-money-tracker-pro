@@ -55,7 +55,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
         {creditCards.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-emerald-300/15 bg-black/10 px-3 py-4 text-center"><p className="text-xs text-slate-400">No credit cards configured</p></div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div className="grid grid-cols-2 gap-2.5">
             {creditCards.map((card) => {
               const used = accountBalances.creditCards[card.name] ?? card.openingBalance ?? 0;
               const limit = card.creditLimit ?? 0;
