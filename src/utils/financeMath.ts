@@ -21,6 +21,7 @@ export interface FinancialTotals {
 export function calculateFinancialTotals(
   transactions: Transaction[],
   currentMonth: string,
+  accounts: FinanceAccount[] = DEFAULT_FINANCE_ACCOUNTS,
 ): FinancialTotals {
   let allTimeIncome = 0;
   let totalCredits = 0;
@@ -38,9 +39,11 @@ export function calculateFinancialTotals(
       if (getMonthKeyFromISO(tx.date) === currentMonth) monthDebits += tx.amount;
     }
   }
+  const openingNetWorth = accounts.reduce((sum, account) =>
+    sum + (account.type === 'credit_card' ? -account.openingBalance : account.openingBalance), 0);
   return {
     allTimeIncome,
-    totalBalance: totalCredits - totalDebits,
+    totalBalance: openingNetWorth + totalCredits - totalDebits,
     currentMonthNet: monthCredits - monthDebits,
   };
 }
