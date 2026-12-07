@@ -1,7 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Cloud, Download, FileJson, ShieldCheck, Upload } from 'lucide-react';
 import { exportJsonBackupNativeOrWeb, getBackupSecureValue, setBackupSecureValue } from '../utils/capacitorBridge';
-import { getTodayISO } from '../utils/format';
 
 interface BackupPanelProps {
   onExportJson: () => string;
