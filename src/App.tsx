@@ -346,6 +346,7 @@ function FinanceApp() {
           expenseCategories={store.expenseCategories}
           incomeCategories={store.incomeCategories}
           accounts={store.accounts}
+          transactions={store.transactions}
           pendingEmiContext={pendingEmiContext}
           reasonPickerOpen={reasonPickerOpen}
           onSetReasonPickerOpen={setReasonPickerOpen}
