@@ -215,7 +215,6 @@ export const AddTransactionPage: React.FC<AddTransactionPageProps> = ({
       >
         <div className="max-w-xl mx-auto space-y-4">
           {!isEmiPayment ? (
-            {/* Segmented Toggle */}
             <div className="grid grid-cols-2 gap-1.5 p-1 rounded-2xl bg-[#111b16] border border-emerald-400/15">
               <button
                 type="button"
