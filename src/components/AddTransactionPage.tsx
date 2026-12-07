@@ -43,6 +43,7 @@ export const AddTransactionPage: React.FC<AddTransactionPageProps> = ({
   expenseCategories,
   incomeCategories,
   accounts,
+  transactions,
   pendingEmiContext,
   reasonPickerOpen,
   onSetReasonPickerOpen,
@@ -89,8 +90,8 @@ export const AddTransactionPage: React.FC<AddTransactionPageProps> = ({
   const creditCards = accounts.filter((account) => account.type === 'credit_card').map((account) => account.name);
   const [error, setError] = useState<string>('');
   const transactionsForBalance = React.useMemo(
-    () => (initialTransaction ? accounts.length >= 0 ? [] : [] : []),
-    [initialTransaction, accounts],
+    () => initialTransaction ? transactions.filter((tx) => tx.id !== initialTransaction.id) : transactions,
+    [initialTransaction, transactions],
   );
 
   useEffect(() => {
