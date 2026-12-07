@@ -230,6 +230,7 @@ function FinanceApp() {
             loans={store.loans}
             masked={store.privacyMasked}
             onSelectTransaction={(tx) => setSelectedTx(tx)}
+            onAddEntry={() => setQuickAddOpen(true)}
           />
         ) : null}
 
@@ -257,6 +258,7 @@ function FinanceApp() {
         <AccountSetupPage
           accounts={store.accounts}
           balances={store.accountBalances}
+          masked={store.privacyMasked}
           onUpdate={store.updateFinanceAccount}
           onAdd={store.addFinanceAccount}
           onBack={() => setAccountSetupOpen(false)}
