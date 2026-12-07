@@ -454,7 +454,7 @@ export const AddTransactionPage: React.FC<AddTransactionPageProps> = ({
                       className="w-full min-h-[46px] px-3.5 rounded-xl bg-[#0b110e] border border-emerald-400/20 text-sm text-white focus:outline-none focus:border-emerald-400"
                     >
                       <option value="">Select Credit Card</option>
-                      {CREDIT_CARDS.map((card) => (
+                      {creditCards.map((card) => (
                         <option key={card} value={card}>
                           {card}
                         </option>
@@ -517,7 +517,7 @@ export const AddTransactionPage: React.FC<AddTransactionPageProps> = ({
                     className="w-full min-h-[46px] px-3.5 rounded-xl bg-[#0b110e] border border-emerald-400/20 text-sm text-white focus:outline-none focus:border-emerald-400"
                   >
                     <option value="">Select Bank Account</option>
-                    {BANK_ACCOUNTS.map((bank) => (
+                    {bankAccounts.map((bank) => (
                       <option key={bank} value={bank}>
                         {bank}
                       </option>
