@@ -15,7 +15,6 @@ interface Props {
 type Filter = 'all' | FinanceAccountType;
 type AccountValue = { current: string; limit: string };
 
-const amount = (value: number) => new Intl.NumberFormat('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value);
 const monogram = (name: string) => name.split(/\\s+/).filter(Boolean).slice(0, 3).map(word => word[0]).join('').toUpperCase().slice(0, 4);
 
 export const AccountSetupPage: React.FC<Props> = ({ accounts, balances, masked = false, onUpdate, onAdd, onBack }) => {
@@ -145,7 +144,6 @@ export const AccountSetupPage: React.FC<Props> = ({ accounts, balances, masked =
           const available = Math.max(0, limit - used);
           const utilization = limit > 0 ? Math.min(100, Math.max(0, used / limit * 100)) : 0;
           const tint = utilization > 80 ? '#f87171' : utilization >= 50 ? '#fbbf24' : '#4ade80';
-          const Icon = isCard ? CreditCard : account.type === 'wallet' ? Wallet : Building2;
           const dirty = Number(value.current) !== current || (isCard && Number(value.limit) !== Number(account.creditLimit ?? 0));
           return <article key={account.id} className={`rounded-2xl border bg-[#111b16] p-3 shadow-[inset_0_1px_0_rgba(255,255,255,.035)] ${current > 0 ? 'border-emerald-400/30 shadow-[0_0_18px_rgba(74,222,128,.045)]' : 'border-white/[0.08]'}`}>
             {isCard ? <>
