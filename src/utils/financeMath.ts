@@ -39,11 +39,16 @@ export function calculateFinancialTotals(
       if (getMonthKeyFromISO(tx.date) === currentMonth) monthDebits += tx.amount;
     }
   }
-  const openingNetWorth = accounts.reduce((sum, account) =>
-    sum + (account.type === 'credit_card' ? -account.openingBalance : account.openingBalance), 0);
+  // Home "Total Balance" is liquid money only. Credit-card debt is tracked
+  // separately and must never reduce cash, bank, or wallet availability.
+  const liquidBalances = calculateAccountBalances(transactions, accounts);
+  const totalLiquidBalance =
+    liquidBalances.cashBalance +
+    Object.values(liquidBalances.banks).reduce((sum, balance) => sum + balance, 0) +
+    Object.values(liquidBalances.wallets).reduce((sum, balance) => sum + balance, 0);
   return {
     allTimeIncome,
-    totalBalance: openingNetWorth + totalCredits - totalDebits,
+    totalBalance: totalLiquidBalance,
     currentMonthNet: monthCredits - monthDebits,
   };
 }
