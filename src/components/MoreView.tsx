@@ -176,7 +176,7 @@ export const MoreView: React.FC<MoreViewProps> = (props) => {
           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-sky-400/10 text-sky-300"><Cloud className="h-5 w-5"/></span>
           <span className="min-w-0 flex-1"><strong className="block text-[12px] font-semibold text-slate-100">Cloud Backup (GitHub Gist)</strong><span className="mt-1 block text-[10px] text-slate-400">{lastCloudBackup ? `Last backup · ${new Date(lastCloudBackup).toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}` : 'Secret Gist · Not backed up yet'}</span></span><ChevronRight className="h-4 w-4 text-slate-500"/>
         </button>
-        <button type="button" onClick={() => setSheet('cloud')} className="flex min-h-[68px] w-full items-center gap-3 px-3.5 py-3 text-left">
+        <button type="button" onClick={() => setSheet('local')} className="flex min-h-[68px] w-full items-center gap-3 px-3.5 py-3 text-left">
           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-400/10 text-emerald-300"><FileJson className="h-5 w-5"/></span>
           <span className="min-w-0 flex-1"><strong className="block text-[12px] font-semibold text-slate-100">Export / Import Local Backup (.json)</strong><span className="mt-1 block text-[10px] text-slate-400">Transactions · Loans · EMIs · Accounts</span></span><ChevronRight className="h-4 w-4 text-slate-500"/>
         </button>
