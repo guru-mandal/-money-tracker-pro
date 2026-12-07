@@ -3,6 +3,8 @@ import {
   CategoryIconName,
   CategoryItem,
   CREDIT_CARDS,
+  DEFAULT_FINANCE_ACCOUNTS,
+  FinanceAccount,
   DEFAULT_EXPENSE_CATEGORIES,
   DEFAULT_INCOME_CATEGORIES,
   Transaction,
@@ -54,10 +56,11 @@ export function calculateMonthlyTotals(transactions: Transaction[], monthKey: st
   return { credit, debit };
 }
 
-export function calculateAccountBalances(transactions: Transaction[]) {
-  const banks: Record<string, number> = Object.fromEntries(BANK_ACCOUNTS.map((bank) => [bank, 0]));
-  const wallets: Record<string, number> = Object.fromEntries(WALLET_OPTIONS.map((wallet) => [wallet, 0]));
-  const creditCards: Record<string, number> = Object.fromEntries(CREDIT_CARDS.map((card) => [card, 0]));
+export function calculateAccountBalances(transactions: Transaction[], accounts: FinanceAccount[] = DEFAULT_FINANCE_ACCOUNTS) {
+  const allAccounts = accounts.length ? accounts : DEFAULT_FINANCE_ACCOUNTS;
+  const banks: Record<string, number> = Object.fromEntries(allAccounts.filter((account) => account.type === 'bank').map((account) => [account.name, account.openingBalance]));
+  const wallets: Record<string, number> = Object.fromEntries(allAccounts.filter((account) => account.type === 'wallet').map((account) => [account.name, account.openingBalance]));
+  const creditCards: Record<string, number> = Object.fromEntries(allAccounts.filter((account) => account.type === 'credit_card').map((account) => [account.name, account.openingBalance]));
   let cashBalance = 0;
 
   for (const tx of transactions) {
