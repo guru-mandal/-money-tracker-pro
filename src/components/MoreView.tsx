@@ -37,7 +37,7 @@ const monogram = (name: string, type: FinanceAccountType) => {
 export const MoreView: React.FC<MoreViewProps> = (props) => {
   const { accountBalances, accounts, onAddFinanceAccount, onUpdateFinanceAccount, onDeleteFinanceAccount, transactionCount, customCategories, onUpdateCustomCategory, onDeleteCustomCategory, loanCount, masked, onExportJson, onImportJson, onResetAll } = props;
   const [filter, setFilter] = useState<FilterKey>('all');
-  const [sheet, setSheet] = useState<'account' | 'cloud' | 'security' | null>(null);
+  const [sheet, setSheet] = useState<'account' | 'cloud' | 'local' | 'security' | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [name, setName] = useState('');
   const [type, setType] = useState<FinanceAccountType>('bank');
@@ -192,7 +192,7 @@ export const MoreView: React.FC<MoreViewProps> = (props) => {
     {sheet ? <div className="fixed inset-0 z-[90] flex items-end justify-center bg-black/65 px-0 backdrop-blur-sm" onClick={closeSheet}>
       <section role="dialog" aria-modal="true" className="safe-bottom max-h-[88dvh] w-full max-w-xl overflow-y-auto rounded-t-[28px] border border-emerald-300/15 bg-[#0d1711] p-4 pb-6 shadow-[0_-18px_60px_rgba(0,0,0,.55)]" onClick={e => e.stopPropagation()}>
         <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-white/20"/>
-        <div className="mb-4 flex items-center justify-between"><div><p className="text-[10px] font-bold uppercase tracking-[.18em] text-emerald-300">{sheet === 'account' ? 'Accounts' : sheet === 'cloud' ? 'Backup centre' : 'Device protection'}</p><h3 className="mt-1 text-lg font-bold text-white">{sheet === 'account' ? editingId ? 'Edit Account' : 'Add New Account' : sheet === 'cloud' ? 'Backup & Restore' : 'App Lock & Security'}</h3></div><button type="button" onClick={closeSheet} aria-label="Close" className="flex h-9 w-9 items-center justify-center rounded-full bg-white/[.07] text-slate-300"><X className="h-4 w-4"/></button></div>
+        <div className="mb-4 flex items-center justify-between"><div><p className="text-[10px] font-bold uppercase tracking-[.18em] text-emerald-300">{sheet === 'account' ? 'Accounts' : sheet === 'cloud' ? 'Cloud backup' : sheet === 'local' ? 'Local backup' : 'Device protection'}</p><h3 className="mt-1 text-lg font-bold text-white">{sheet === 'account' ? editingId ? 'Edit Account' : 'Add New Account' : sheet === 'cloud' ? 'GitHub Gist Backup' : sheet === 'local' ? 'Local JSON Backup' : 'App Lock & Security'}</h3></div><button type="button" onClick={closeSheet} aria-label="Close" className="flex h-9 w-9 items-center justify-center rounded-full bg-white/[.07] text-slate-300"><X className="h-4 w-4"/></button></div>
         {sheet === 'account' ? <div className="space-y-3">
           {!editingId ? <>
             <label className="block text-[11px] text-slate-400">Account Name<input value={name} onChange={e => setName(e.target.value)} placeholder="e.g. Canara Bank" className="mt-1 min-h-11 w-full rounded-xl border border-white/10 bg-[#111b16] px-3 text-sm text-white outline-none focus:border-emerald-400/50"/></label>
@@ -205,7 +205,7 @@ export const MoreView: React.FC<MoreViewProps> = (props) => {
           <button type="button" onClick={saveAccount} className="min-h-12 w-full rounded-xl bg-[#4ade80] text-xs font-extrabold text-[#0b110e]">{editingId ? 'Save Changes' : 'Create Account'}</button>
           {editingId && !accounts.find(a => a.id === editingId)?.isDefault ? <button type="button" onClick={() => { onDeleteFinanceAccount(editingId); closeSheet(); }} className="min-h-10 w-full text-xs font-semibold text-rose-300">Delete Account</button> : null}
         </div> : null}
-        {sheet === 'cloud' ? <CloudBackupPanel onExportJson={onExportJson} onImportJson={raw => { const result = onImportJson(raw); if (result.ok) { try { setLastCloudBackup(localStorage.getItem('money_tracker_last_cloud_backup') || ''); } catch { /* ignore */ } } return result; }} /> : null}
+        {sheet === 'cloud' ? <CloudBackupPanel section={sheet === 'local' ? 'local' : 'cloud'} onExportJson={onExportJson} onImportJson={raw => { const result = onImportJson(raw); if (result.ok) { try { setLastCloudBackup(localStorage.getItem('money_tracker_last_cloud_backup') || ''); } catch { /* ignore */ } } return result; }} /> : null}
         {sheet === 'security' ? <div className="space-y-3">
           <div className="flex items-center gap-3 rounded-2xl border border-emerald-300/20 bg-emerald-400/[.07] p-3"><span className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-400/10 text-emerald-300"><ShieldCheck className="h-5 w-5"/></span><div><p className="text-sm font-semibold text-white">PIN protection enabled</p><p className="mt-1 text-[10px] text-emerald-200">6-digit PIN · Android Keystore · Recovery key</p></div></div>
           <p className="text-xs leading-5 text-slate-400">Your PIN and recovery factors are managed by the secure Android App Lock. To change a forgotten PIN, use “Forgot PIN?” on the lock screen and verify with biometrics or your recovery key plus security answer. The PIN itself is never displayed here.</p>
