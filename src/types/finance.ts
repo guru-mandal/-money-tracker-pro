@@ -202,10 +202,11 @@ export interface FinanceAccount {
   openingBalance: number;
   creditLimit?: number;
   isDefault?: boolean;
+  isPrimary?: boolean;
 }
 
 export const DEFAULT_FINANCE_ACCOUNTS: FinanceAccount[] = [
-  ...BANK_ACCOUNTS.map((name, index) => ({ id: `bank_${index}`, name, type: 'bank' as const, openingBalance: 0, isDefault: true })),
+  ...BANK_ACCOUNTS.map((name, index) => ({ id: `bank_${index}`, name, type: 'bank' as const, openingBalance: 0, isDefault: true, isPrimary: index === 0 })),
   ...WALLET_OPTIONS.map((name, index) => ({ id: `wallet_${index}`, name, type: 'wallet' as const, openingBalance: 0, isDefault: true })),
   ...CREDIT_CARDS.map((name, index) => ({ id: `card_${index}`, name, type: 'credit_card' as const, openingBalance: 0, creditLimit: 0, isDefault: true })),
 ];
