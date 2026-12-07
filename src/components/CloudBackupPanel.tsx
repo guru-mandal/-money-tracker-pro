@@ -5,6 +5,7 @@ import { exportJsonBackupNativeOrWeb, getBackupSecureValue, setBackupSecureValue
 interface BackupPanelProps {
   onExportJson: () => string;
   onImportJson: (raw: string) => { ok: boolean; message: string };
+  section?: 'cloud' | 'local' | 'all';
 }
 
 interface BackupShape {
@@ -40,7 +41,7 @@ function formatBackupDate(value: string): string {
   });
 }
 
-export const CloudBackupPanel: React.FC<BackupPanelProps> = ({ onExportJson, onImportJson }) => {
+export const CloudBackupPanel: React.FC<BackupPanelProps> = ({ onExportJson, onImportJson, section = 'all' }) => {
   const fileRef = useRef<HTMLInputElement | null>(null);
   const [token, setToken] = useState('');
   const [gistId, setGistId] = useState('');
@@ -189,7 +190,7 @@ export const CloudBackupPanel: React.FC<BackupPanelProps> = ({ onExportJson, onI
 
   return (
     <div className="space-y-4">
-      <section className="glass-card rounded-3xl p-4 space-y-3">
+      {section !== 'local' ? <section className="glass-card rounded-3xl p-4 space-y-3">
         <div className="flex items-center gap-2">
           <Cloud className="w-4 h-4 text-emerald-400" />
           <h3 className="text-xs font-semibold tracking-wider text-emerald-300 uppercase">Cloud Backup (GitHub Gist)</h3>
@@ -209,9 +210,9 @@ export const CloudBackupPanel: React.FC<BackupPanelProps> = ({ onExportJson, onI
         </div>
         {lastBackedUp ? <p className="text-[11px] text-emerald-300">Last Backed Up: {formatBackupDate(lastBackedUp)}</p> : null}
         <p className="text-[10px] text-slate-500">Use a classic GitHub Personal Access Token with only the gist scope. Secret Gists are unlisted, not end-to-end encrypted; anyone with the Gist URL and access may view their contents. On Android the token is encrypted with Android Keystore; browser preview uses browser storage.</p>
-      </section>
+      </section> : null}
 
-      <section className="glass-card rounded-3xl p-4 space-y-3">
+      {section !== 'cloud' ? <section className="glass-card rounded-3xl p-4 space-y-3">
         <div className="flex items-center gap-2">
           <ShieldCheck className="w-4 h-4 text-emerald-400" />
           <h3 className="text-xs font-semibold tracking-wider text-emerald-300 uppercase">Offline JSON Backup</h3>
@@ -222,7 +223,7 @@ export const CloudBackupPanel: React.FC<BackupPanelProps> = ({ onExportJson, onI
           <button type="button" onClick={() => fileRef.current?.click()} className="min-h-[46px] rounded-xl border border-emerald-400/25 bg-white/[0.06] text-xs font-semibold text-white flex items-center justify-center gap-2"><Upload size={16}/> Import Backup File (.json)</button>
           <input ref={fileRef} type="file" accept=".json,application/json" onChange={handleFile} className="hidden" />
         </div>
-      </section>
+      </section> : null}
 
       {message ? <div role="status" className={`rounded-2xl border p-3 text-xs ${error ? 'border-rose-400/25 bg-rose-500/10 text-rose-300' : 'border-emerald-400/25 bg-emerald-500/10 text-emerald-300'}`}>{message}</div> : null}
 
