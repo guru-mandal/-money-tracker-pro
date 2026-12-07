@@ -682,7 +682,7 @@ export function useFinanceStore() {
 
   // Financial aggregates
   const { allTimeIncome, totalBalance, currentMonthNet } = useMemo(
-    () => calculateFinancialTotals(state.transactions, getCurrentMonthKey()),
+    () => calculateFinancialTotals(state.transactions, getCurrentMonthKey(), state.accounts),
     [state.transactions],
   );
 
