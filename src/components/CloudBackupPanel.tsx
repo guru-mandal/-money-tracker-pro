@@ -6,6 +6,7 @@ interface BackupPanelProps {
   onExportJson: () => string;
   onImportJson: (raw: string) => { ok: boolean; message: string };
   section?: 'cloud' | 'local' | 'all';
+  onBackupComplete?: (timestamp: string) => void;
 }
 
 interface BackupShape {
@@ -41,7 +42,7 @@ function formatBackupDate(value: string): string {
   });
 }
 
-export const CloudBackupPanel: React.FC<BackupPanelProps> = ({ onExportJson, onImportJson, section = 'all' }) => {
+export const CloudBackupPanel: React.FC<BackupPanelProps> = ({ onExportJson, onImportJson, section = 'all', onBackupComplete }) => {
   const fileRef = useRef<HTMLInputElement | null>(null);
   const [token, setToken] = useState('');
   const [gistId, setGistId] = useState('');
@@ -122,6 +123,7 @@ export const CloudBackupPanel: React.FC<BackupPanelProps> = ({ onExportJson, onI
       await setBackupSecureValue('backup_gist_id', result.id);
       const now = new Date().toISOString();
       setLastBackedUp(now);
+      onBackupComplete?.(now);
       localStorage.setItem('money_tracker_last_cloud_backup', now);
       notify(`Cloud backup successful · Last Backed Up: ${formatBackupDate(now)}`);
     } catch (err) {
