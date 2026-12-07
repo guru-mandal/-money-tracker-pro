@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { ArrowLeft, Building2, Check, CreditCard, Plus, Wallet } from 'lucide-react';
+import { ArrowLeft, Check, CreditCard, Plus, Wallet } from 'lucide-react';
 import { FinanceAccount, FinanceAccountType } from '../types/finance';
 import { formatINR } from '../utils/format';
 
