@@ -61,7 +61,7 @@ export async function exportJsonBackupNativeOrWeb(
       await Share.share({
         title: 'Money Tracker Backup',
         text: 'Money Tracker offline JSON backup',
-        url: writeResult.uri,
+        files: [writeResult.uri],
         dialogTitle: 'Save or Share Backup',
       });
       return { success: true, message: 'Backup ready to share or save.' };
@@ -93,7 +93,7 @@ export async function exportJsonBackupNativeOrWeb(
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
-    URL.revokeObjectURL(url);
+    window.setTimeout(() => URL.revokeObjectURL(url), 1500);
     return { success: true, message: `Downloaded ${filename}` };
   } catch {
     return { success: false, message: 'Failed to export backup file.' };
