@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { ChevronLeft, ChevronRight, Landmark, Plus } from 'lucide-react';
+import { CalendarDays, ChevronLeft, ChevronRight, Landmark, Plus } from 'lucide-react';
 import { LoanRecord } from '../types/finance';
 import {
   formatCompactChannel,
@@ -24,6 +24,24 @@ export const EmiManagerView: React.FC<EmiManagerViewProps> = ({
   onAddLoan,
 }) => {
   const [selectedMonth, setSelectedMonth] = useState<string>(getCurrentMonthKey);
+
+  const sortedLoans = useMemo(() => {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    return loans
+      .map((loan) => ({
+        loan,
+        nextInstallment: loan.installments
+          .filter((installment) => installment.status !== 'paid')
+          .sort((a, b) => a.dueDate.localeCompare(b.dueDate) || a.index - b.index)[0] ?? null,
+      }))
+      .sort((a, b) => {
+        if (!a.nextInstallment && !b.nextInstallment) return 0;
+        if (!a.nextInstallment) return 1;
+        if (!b.nextInstallment) return -1;
+        return a.nextInstallment.dueDate.localeCompare(b.nextInstallment.dueDate);
+      });
+  }, [loans]);
 
   const { activeLoansCount, totalRemainingBalance } = useMemo(() => {
     let activeCount = 0;
@@ -146,7 +164,7 @@ export const EmiManagerView: React.FC<EmiManagerViewProps> = ({
         </div>
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
-          {loans.map((loan) => {
+          {sortedLoans.map(({ loan, nextInstallment }) => {
             const paidCount = loan.installments.filter((i) => i.status === 'paid').length;
             const totalCount = loan.installments.length;
             const totalRepayment = loan.installments.reduce((s, i) => s + i.amount, 0);
@@ -181,6 +199,43 @@ export const EmiManagerView: React.FC<EmiManagerViewProps> = ({
                     {paidCount}/{totalCount} Paid
                   </span>
                 </div>
+
+                {nextInstallment ? (() => {
+                  const dueDate = new Date(`${nextInstallment.dueDate}T00:00:00`);
+                  const today = new Date();
+                  today.setHours(0, 0, 0, 0);
+                  const daysUntilDue = Math.ceil((dueDate.getTime() - today.getTime()) / 86400000);
+                  const urgency = daysUntilDue < 0
+                    ? { label: 'Overdue', className: 'bg-rose-500/15 text-rose-300 border-rose-400/25' }
+                    : daysUntilDue <= 5
+                      ? { label: 'Due Soon', className: 'bg-amber-400/15 text-amber-300 border-amber-400/25' }
+                      : { label: 'Upcoming', className: 'bg-emerald-400/10 text-emerald-300 border-emerald-400/20' };
+                  const formattedDueDate = new Intl.DateTimeFormat('en-GB', {
+                    day: '2-digit', month: 'short', year: 'numeric',
+                  }).format(dueDate);
+                  return (
+                    <div className="rounded-2xl border border-white/[0.07] bg-[#0b110e]/80 px-3 py-2.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex min-w-0 items-center gap-2 text-xs font-semibold text-slate-200">
+                          <CalendarDays className="h-4 w-4 shrink-0 text-emerald-300" />
+                          <span className="truncate">Next EMI: {formattedDueDate}</span>
+                        </div>
+                        <span className="shrink-0 text-sm font-extrabold text-white tabular-nums">
+                          {formatINR(nextInstallment.amount, masked)}
+                        </span>
+                      </div>
+                      <div className="mt-2 flex justify-end">
+                        <span className={`rounded-full border px-2 py-0.5 text-[10px] font-bold ${urgency.className}`}>
+                          {urgency.label}
+                        </span>
+                      </div>
+                    </div>
+                  );
+                })() : (
+                  <div className="rounded-2xl border border-emerald-400/20 bg-emerald-400/[0.08] px-3 py-2.5 text-xs font-bold text-[#4ade80]">
+                    All EMIs Completed
+                  </div>
+                )}
 
                 <div className="flex items-center justify-between text-xs text-slate-300 tabular-nums">
                   <span>Total: {formatINR(totalRepayment, masked)}</span>
