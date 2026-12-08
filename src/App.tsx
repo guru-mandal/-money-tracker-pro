@@ -74,6 +74,32 @@ function readSavedNavigation(): SavedNavigation {
 
 function FinanceApp() {
   const store = useFinanceStore();
+  const backupFileRef = useRef<HTMLInputElement | null>(null);
+  const [backupToast, setBackupToast] = useState('');
+  const openBackupFilePicker = () => {
+    (window as Window & { __isSystemFilePickerOpen?: boolean }).__isSystemFilePickerOpen = true;
+    if (backupFileRef.current) { backupFileRef.current.value = ''; backupFileRef.current.click(); }
+  };
+  const handleBackupFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const input = event.currentTarget;
+    const file = input.files?.[0];
+    (window as Window & { __isSystemFilePickerOpen?: boolean }).__isSystemFilePickerOpen = false;
+    input.value = '';
+    if (!file) return;
+    if (!file.name.toLowerCase().endsWith('.json')) { setBackupToast('Please select a valid .json backup file.'); return; }
+    if (file.size <= 0 || file.size > 25 * 1024 * 1024) { setBackupToast(file.size <= 0 ? 'Selected backup file is empty.' : 'Backup file exceeds 25 MB.'); return; }
+    const reader = new FileReader();
+    reader.onerror = () => setBackupToast('Android could not read this file. Please try again from Downloads.');
+    reader.onload = async () => {
+      const raw = typeof reader.result === 'string' ? reader.result.replace(/^\\uFEFF/, '').trim() : '';
+      if (!raw) { setBackupToast('Selected backup file is empty or unreadable.'); return; }
+      setBackupToast('Restoring backup…');
+      const result = await store.importBackupJson(raw);
+      setBackupToast(result.message);
+      if (!result.ok) window.setTimeout(() => setBackupToast(''), 5000);
+    };
+    reader.readAsText(file);
+  };
   const [initialNavigation] = useState(readSavedNavigation);
 
   const [activeTab, setActiveTab] = useState<MainTab>(initialNavigation.activeTab);
@@ -147,6 +173,16 @@ function FinanceApp() {
     selectedTx,
     activeLoanId,
   ]);
+
+  useEffect(() => {
+    const resetPickerFlag = () => {
+      window.setTimeout(() => {
+        (window as Window & { __isSystemFilePickerOpen?: boolean }).__isSystemFilePickerOpen = false;
+      }, 1000);
+    };
+    window.addEventListener('focus', resetPickerFlag);
+    return () => window.removeEventListener('focus', resetPickerFlag);
+  }, []);
 
   // Resolve saved entity IDs after the finance store has hydrated.
   useEffect(() => {
@@ -338,6 +374,7 @@ function FinanceApp() {
             masked={store.privacyMasked}
             onExportJson={store.exportBackupJson}
             onImportJson={store.importBackupJson}
+            onPickImportFile={openBackupFilePicker}
             onResetAll={store.resetAllData}
           />
         ) : null}
@@ -446,6 +483,9 @@ function FinanceApp() {
           </button>
         </div>
       </nav>
+
+      <input ref={backupFileRef} type="file" accept=".json,application/json,*/*" onChange={handleBackupFileChange} className="fixed -left-[9999px] top-0 h-px w-px opacity-0" aria-hidden="true" tabIndex={-1} />
+      {backupToast ? <div role="status" className="fixed left-4 right-4 top-16 z-[100] mx-auto max-w-md rounded-2xl border border-emerald-300/25 bg-[#10251a] px-4 py-3 text-xs font-semibold text-emerald-100 shadow-2xl">{backupToast}</div> : null}
 
       {/* Full-Screen Add Expense / Add Income */}
       {addTxMode !== null ? (
