@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 import {
   CalendarClock,
   Eye,
@@ -80,7 +80,7 @@ function FinanceApp() {
     (window as Window & { __isSystemFilePickerOpen?: boolean }).__isSystemFilePickerOpen = true;
     if (backupFileRef.current) { backupFileRef.current.value = ''; backupFileRef.current.click(); }
   };
-  const handleBackupFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+  const handleBackupFileChange = (event: ChangeEvent<HTMLInputElement>) => {
     const input = event.currentTarget;
     const file = input.files?.[0];
     (window as Window & { __isSystemFilePickerOpen?: boolean }).__isSystemFilePickerOpen = false;
