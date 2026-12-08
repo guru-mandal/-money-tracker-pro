@@ -5,6 +5,7 @@ on:
     branches:
       - main
       - 'redesign/**'
+      - 'fix/json-backup-v2'
   workflow_dispatch:
 
 permissions:

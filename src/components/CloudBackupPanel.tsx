@@ -10,29 +10,52 @@ interface BackupPanelProps {
 }
 
 interface BackupShape {
-  version: number;
   transactions: unknown[];
   loans: Array<{ installments?: Array<{ status?: string }> }>;
   customCategories?: unknown[];
   accounts?: unknown[];
 }
-
 function inspectBackup(raw: string): { data: BackupShape; summary: string } {
-  const parsed = JSON.parse(raw) as Partial<BackupShape>;
-  if (!parsed || ![1, 2, 3].includes(Number(parsed.version)) || !Array.isArray(parsed.transactions) ||
-      !Array.isArray(parsed.loans) ||
-      (Number(parsed.version) >= 2 && !Array.isArray(parsed.customCategories)) ||
-      (Number(parsed.version) >= 3 && !Array.isArray(parsed.accounts)) ||
-      (parsed.customCategories !== undefined && !Array.isArray(parsed.customCategories))) {
-    throw new Error('Invalid backup file. Required transactions, loans and backup version are missing.');
+  if (!raw.trim()) throw new Error('The selected backup file is empty.');
+  const parsed: unknown = JSON.parse(raw.replace(/^\\uFEFF/, '').trim());
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+    throw new Error('Invalid backup file. Expected a JSON object.');
   }
-  if (parsed.transactions.length > 100000 || parsed.loans.length > 10000 || (parsed.customCategories?.length ?? 0) > 1000 || (parsed.accounts?.length ?? 0) > 1000) {
+  const root = parsed as Record<string, unknown>;
+  const storage = root.storage && typeof root.storage === 'object' ? root.storage as Record<string, unknown> : {};
+  const data = root.data && typeof root.data === 'object' ? root.data as Record<string, unknown> : root;
+  const read = (key: string): unknown => {
+    const direct = data[key] ?? root[key] ?? storage[key] ?? storage[`money_tracker_${key}`];
+    if (typeof direct === 'string') { try { return JSON.parse(direct); } catch { return direct; } }
+    return direct;
+  };
+  const transactions = read('transactions');
+  const loans = read('loans');
+  const accounts = read('accounts');
+  const creditCards = read('creditCards');
+  const categories = read('customCategories') ?? read('categories');
+  const snapshot = storage.money_tracker_v1_data ?? root.money_tracker_v1_data;
+  let fallback: Record<string, unknown> = {};
+  if (typeof snapshot === 'string') { try { fallback = JSON.parse(snapshot) as Record<string, unknown>; } catch { /* invalid legacy key */ } }
+  const txs = Array.isArray(transactions) ? transactions : Array.isArray(fallback.transactions) ? fallback.transactions : null;
+  const loanRows = Array.isArray(loans) ? loans : Array.isArray(fallback.loans) ? fallback.loans : null;
+  const accountRows = Array.isArray(accounts) ? accounts : Array.isArray(creditCards) ? creditCards : Array.isArray(fallback.accounts) ? fallback.accounts : [];
+  const categoryRows = Array.isArray(categories) ? categories : Array.isArray(fallback.customCategories) ? fallback.customCategories : [];
+  if (!txs || !loanRows) throw new Error('This JSON does not contain recognizable Money Tracker transactions and loans.');
+  if (txs.length > 100000 || loanRows.length > 10000 || categoryRows.length > 1000 || accountRows.length > 1000) {
     throw new Error('Backup contains an unexpected amount of data.');
   }
-  const data = parsed as BackupShape;
-  const activeLoans = data.loans.filter((loan) => Array.isArray(loan.installments) &&
-    loan.installments.some((item) => item.status !== 'paid')).length;
-  return { data, summary: `Found ${data.transactions.length} Transactions · ${activeLoans} Active Loans · ${(data.customCategories || []).length} Categories · ${(data.accounts || []).length} Accounts` };
+  const activeLoans = loanRows.filter((loan) => {
+    const items = loan && typeof loan === 'object' ? (loan as { installments?: unknown }).installments : null;
+    return Array.isArray(items) && items.some((item) => (item as { status?: string }).status !== 'paid');
+  }).length;
+  const result: BackupShape = {
+    transactions: txs,
+    loans: loanRows as BackupShape['loans'],
+    accounts: accountRows,
+    customCategories: categoryRows,
+  };
+  return { data: result, summary: `Found ${txs.length} Transactions · ${activeLoans} Active Loans · ${categoryRows.length} Categories · ${accountRows.length} Accounts` };
 }
 
 function formatBackupDate(value: string): string {
@@ -173,8 +196,8 @@ export const CloudBackupPanel: React.FC<BackupPanelProps> = ({ onExportJson, onI
   };
 
   const handleExport = async () => {
-    const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
-    const filename = `money-tracker-backup-${timestamp}.json`;
+    const date = new Date().toISOString().slice(0, 10);
+    const filename = `money-tracker-backup-${date}.json`;
     const result = await exportJsonBackupNativeOrWeb(onExportJson(), filename);
     notify(result.message, !result.success);
   };
@@ -184,7 +207,7 @@ export const CloudBackupPanel: React.FC<BackupPanelProps> = ({ onExportJson, onI
     const file = input.files?.[0];
     input.value = '';
     if (!file) return;
-    if (!file.name.toLowerCase().endsWith('.json') && file.type !== 'application/json' && file.type !== 'text/json') {
+    if (!file.name.toLowerCase().endsWith('.json')) {
       notify('Please choose a Money Tracker .json backup file.', true); return;
     }
     if (file.size === 0) { notify('The selected backup file is empty.', true); return; }
@@ -247,7 +270,7 @@ export const CloudBackupPanel: React.FC<BackupPanelProps> = ({ onExportJson, onI
         <div className="grid grid-cols-2 gap-2">
           <button type="button" onClick={() => void handleExport()} className="min-h-[46px] rounded-xl bg-emerald-400 text-xs font-bold text-[#0b110e] flex items-center justify-center gap-2"><Download size={16}/> Export Backup File (.json)</button>
           <button type="button" onClick={() => { if (fileRef.current) { fileRef.current.value = ''; fileRef.current.click(); } }} className="min-h-[46px] rounded-xl border border-emerald-400/25 bg-white/[0.06] text-xs font-semibold text-white flex items-center justify-center gap-2"><Upload size={16}/> Import Backup File (.json)</button>
-          <input ref={fileRef} type="file" accept=".json,application/json,text/json" onChange={handleFile} className="absolute h-px w-px opacity-0 pointer-events-none" />
+          <input ref={fileRef} type="file" accept=".json,application/json,text/json,*/*" onChange={handleFile} className="absolute h-px w-px opacity-0 pointer-events-none" />
         </div>
       </section> : null}
 

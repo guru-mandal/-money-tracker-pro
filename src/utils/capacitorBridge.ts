@@ -85,18 +85,20 @@ export async function exportJsonBackupNativeOrWeb(
   }
 
   try {
-    const blob = new Blob([jsonString], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
+    if (!jsonString || !jsonString.trim()) throw new Error('Backup data is empty.');
+    // A data URI avoids Android WebView's intermittent zero-byte Blob downloads.
+    const encoded = encodeURIComponent(jsonString);
+    const dataUri = `data:application/json;charset=utf-8,${encoded}`;
     const link = document.createElement('a');
-    link.href = url;
+    link.href = dataUri;
     link.download = filename;
+    link.style.display = 'none';
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
-    window.setTimeout(() => URL.revokeObjectURL(url), 1500);
     return { success: true, message: `Downloaded ${filename}` };
   } catch {
-    return { success: false, message: 'Failed to export backup file.' };
+    return { success: false, message: 'Failed to export backup file. Try the Android Share/Save option.' };
   }
 }
 
