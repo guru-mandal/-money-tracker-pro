@@ -34,7 +34,7 @@ function inspectBackup(raw: string): { data: BackupShape; summary: string } {
   const accounts = read('accounts');
   const creditCards = read('creditCards');
   const categories = read('customCategories') ?? read('categories');
-  const snapshot = storage.money_tracker_v1_data;
+  const snapshot = storage.money_tracker_v1_data ?? root.money_tracker_v1_data;
   let fallback: Record<string, unknown> = {};
   if (typeof snapshot === 'string') { try { fallback = JSON.parse(snapshot) as Record<string, unknown>; } catch { /* invalid legacy key */ } }
   const txs = Array.isArray(transactions) ? transactions : Array.isArray(fallback.transactions) ? fallback.transactions : null;
