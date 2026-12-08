@@ -91,7 +91,7 @@ function FinanceApp() {
     const reader = new FileReader();
     reader.onerror = () => setBackupToast('Android could not read this file. Please try again from Downloads.');
     reader.onload = async () => {
-      const raw = typeof reader.result === 'string' ? reader.result.replace(/^\\uFEFF/, '').trim() : '';
+      const raw = typeof reader.result === 'string' ? reader.result.replace(/^\uFEFF/, '').trim() : '';
       if (!raw) { setBackupToast('Selected backup file is empty or unreadable.'); return; }
       setBackupToast('Restoring backup…');
       const result = await store.importBackupJson(raw);
