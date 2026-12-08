@@ -29,6 +29,13 @@ export const HomeView: React.FC<HomeViewProps> = ({
 }) => {
   const creditCards = useMemo(() => accounts.filter((account) => account.type === 'credit_card'), [accounts]);
   const recentTransactions = useMemo(() => transactions.slice(0, 6), [transactions]);
+  const creditSummary = useMemo(() => creditCards.reduce((summary, card) => {
+    const used = accountBalances.creditCards[card.name] ?? card.openingBalance ?? 0;
+    const limit = card.creditLimit ?? 0;
+    return { limit: summary.limit + limit, used: summary.used + used };
+  }, { limit: 0, used: 0 }), [creditCards, accountBalances.creditCards]);
+  const availableCredit = creditSummary.limit - creditSummary.used;
+  const overallUtilization = creditSummary.limit > 0 ? Math.max(0, (creditSummary.used / creditSummary.limit) * 100) : 0;
 
   return (
     <div className="space-y-5 pb-2">
@@ -47,15 +54,23 @@ export const HomeView: React.FC<HomeViewProps> = ({
         </div>
 
         <div className="my-4 h-px bg-gradient-to-r from-transparent via-emerald-300/20 to-transparent" />
-        <div className="mb-2.5 flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2"><CreditCard className="h-4 w-4 text-amber-300" /><h2 className="text-[11px] font-bold tracking-[.12em] text-slate-200 uppercase">Credit Cards</h2></div>
-          <span className="text-[9px] font-semibold text-slate-500">{creditCards.length} configured</span>
+        <div className="rounded-2xl border border-violet-300/15 bg-gradient-to-br from-[#21164a] via-[#151b3a] to-[#101b25] p-3.5 shadow-[inset_0_1px_0_rgba(255,255,255,.06)]">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2"><CreditCard className="h-4 w-4 text-violet-200" /><h2 className="text-[11px] font-extrabold tracking-[.12em] text-violet-100 uppercase">Credit Card Usage</h2></div>
+            <span className="rounded-full border border-white/10 bg-black/20 px-2 py-1 text-[9px] font-bold text-violet-100">{creditCards.length} cards</span>
+          </div>
+          <div className="mt-3 grid grid-cols-3 gap-2">
+            <div className="min-w-0"><p className="text-[9px] font-semibold uppercase tracking-wide text-slate-400">Total Limit</p><p className="mt-1 truncate text-[13px] font-extrabold tabular-nums text-white">{formatINR(creditSummary.limit, masked)}</p></div>
+            <div className="min-w-0"><p className="text-[9px] font-semibold uppercase tracking-wide text-slate-400">Used Credit</p><p className="mt-1 truncate text-[13px] font-extrabold tabular-nums text-amber-200">{formatINR(creditSummary.used, masked)}</p></div>
+            <div className="min-w-0"><p className="text-[9px] font-semibold uppercase tracking-wide text-slate-400">Available</p><p className="mt-1 truncate text-[13px] font-extrabold tabular-nums text-emerald-300">{formatINR(availableCredit, masked)}</p></div>
+          </div>
+          <div className="mt-3 flex items-center justify-between text-[10px] font-semibold text-slate-300"><span>Overall utilization</span><span className="tabular-nums">{masked ? '••%' : Math.round(overallUtilization) + '%'}</span></div>
+          <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-black/30"><div className="h-full rounded-full bg-gradient-to-r from-emerald-400 via-cyan-400 to-violet-400 transition-[width] duration-300" style={{ width: Math.min(100, overallUtilization) + '%' }} /></div>
         </div>
-
         {creditCards.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-emerald-300/15 bg-black/10 px-3 py-4 text-center"><p className="text-xs text-slate-400">No credit cards configured</p></div>
+          <div className="mt-2 rounded-2xl border border-dashed border-emerald-300/15 bg-black/10 px-3 py-4 text-center"><p className="text-xs text-slate-400">No credit cards configured</p><p className="mt-1 text-[10px] text-slate-500">Add a card from Account Setup to track its limit and usage.</p></div>
         ) : (
-          <div className="grid grid-cols-2 gap-2.5">
+          <div className="mt-2 grid grid-cols-2 gap-2.5">
             {creditCards.map((card) => {
               const used = accountBalances.creditCards[card.name] ?? card.openingBalance ?? 0;
               const limit = card.creditLimit ?? 0;
@@ -65,7 +80,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
               return (
                 <div key={card.id} className="min-w-0 rounded-2xl border border-white/[.07] bg-[#111b16]/90 p-3 shadow-[inset_0_1px_0_rgba(255,255,255,.035)]">
                   <p className="truncate text-[11px] font-bold text-slate-100" title={card.name}>{card.name}</p>
-                  <div className="mt-2 flex items-baseline justify-between gap-2"><span className="text-[9px] font-semibold uppercase tracking-wide text-slate-500">Available</span><span className="truncate text-[12px] font-extrabold tabular-nums text-[#4ade80]">{masked ? '₹••••••' : 'Avl: ' + formatINR(available, false)}</span></div>
+                  <div className="mt-2 flex items-baseline justify-between gap-2"><span className="text-[9px] font-semibold uppercase tracking-wide text-slate-500">Available</span><span className="truncate text-[12px] font-extrabold tabular-nums text-[#4ade80]">{masked ? '₹••••••' : formatINR(available, false)}</span></div>
                   <div className="mt-0.5 flex items-baseline justify-between gap-2"><span className="text-[9px] font-semibold uppercase tracking-wide text-slate-500">Used</span><span className="truncate text-[11px] font-bold tabular-nums text-amber-200">{formatINR(used, masked)}</span></div>
                   <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/[.07]"><div className="h-full rounded-full transition-[width] duration-300" style={{ width: Math.min(100, utilization) + '%', backgroundColor: barColor }} /></div>
                   <div className="mt-1 flex justify-between text-[9px] font-medium tabular-nums text-slate-500"><span>{masked ? '••% used' : Math.round(utilization) + '% used'}</span><span>{masked ? 'Limit hidden' : formatINR(limit, false)}</span></div>
