@@ -286,7 +286,11 @@ export function AppLockGate({ children }: { children: ReactNode }) {
     AppLock.getLockStatus().then(() => { setUnlocked(false); setChecked(true); }).catch(() => setChecked(true));
   }, []);
   useEffect(() => {
-    const onVisibility = () => { if (document.visibilityState === 'hidden' && checked && Capacitor.isNativePlatform()) setUnlocked(false); };
+    const onVisibility = () => {
+      const pickerOpen = (window as Window & { __isSystemFilePickerOpen?: boolean }).__isSystemFilePickerOpen === true;
+      if (pickerOpen) return;
+      if (document.visibilityState === 'hidden' && checked && Capacitor.isNativePlatform()) setUnlocked(false);
+    };
     document.addEventListener('visibilitychange', onVisibility);
     return () => document.removeEventListener('visibilitychange', onVisibility);
   }, [checked]);
