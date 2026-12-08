@@ -645,7 +645,7 @@ export function useFinanceStore() {
         if (typeof value !== 'string') return value;
         try { return JSON.parse(value); } catch { return value; }
       };
-      const storedSnapshot = parseStored(storage[STORAGE_KEY]) ?? parseStored(storage[PREVIOUS_STORAGE_KEY]);
+      const storedSnapshot = parseStored(storage[STORAGE_KEY]) ?? parseStored(storage[PREVIOUS_STORAGE_KEY]) ?? parseStored(root[STORAGE_KEY]) ?? parseStored(root[PREVIOUS_STORAGE_KEY]);
       const candidate = wrappedData ?? (storedSnapshot && typeof storedSnapshot === 'object'
         ? storedSnapshot as Record<string, unknown> : root);
       const readValue = (key: string): unknown =>
@@ -665,15 +665,18 @@ export function useFinanceStore() {
       const loans = Array.isArray(rawLoans) ? rawLoans : [];
       const customCategories = Array.isArray(rawCategories) ? rawCategories : [];
       let accounts = Array.isArray(rawAccounts) ? rawAccounts as FinanceAccount[] : [];
-      if (!accounts.length && Array.isArray(rawCreditCards)) {
-        accounts = (rawCreditCards as Array<Record<string, unknown>>).map((card, index) => ({
+      if (Array.isArray(rawCreditCards)) {
+        const importedCards = (rawCreditCards as Array<Record<string, unknown>>).map((card, index) => ({
           id: String(card.id ?? `imported_card_${index}`),
           name: String(card.name ?? card.cardName ?? `Credit Card ${index + 1}`),
           type: 'credit_card' as const,
-          openingBalance: Number(card.openingBalance ?? card.balance ?? 0),
+          openingBalance: Number(card.openingBalance ?? card.balance ?? card.usedAmount ?? 0),
           creditLimit: Number(card.creditLimit ?? card.limit ?? 0),
           isDefault: false,
         }));
+        const existingIds = new Set(accounts.map((account) => account.id));
+        const existingNames = new Set(accounts.filter((account) => account.type === 'credit_card').map((account) => account.name.toLowerCase()));
+        accounts = [...accounts, ...importedCards.filter((card) => !existingIds.has(card.id) && !existingNames.has(card.name.toLowerCase()))];
       }
       const hasFinancePayload = Array.isArray(rawTransactions) || Array.isArray(rawLoans) ||
         Array.isArray(rawAccounts) || Array.isArray(rawCreditCards) || Array.isArray(rawCategories);
