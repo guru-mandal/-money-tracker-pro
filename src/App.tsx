@@ -27,24 +27,72 @@ import {
   subscribeAndroidBackButton,
 } from './utils/capacitorBridge';
 
+const NAVIGATION_STORAGE_KEY = 'money-tracker.navigation.v1';
+type SavedNavigation = {
+  activeTab: MainTab;
+  accountSetupOpen: boolean;
+  quickAddOpen: boolean;
+  addTxMode: 'expense' | 'income' | null;
+  addLoanOpen: boolean;
+  selectedTxId: string | null;
+  activeLoanId: string | null;
+};
+
+const VALID_TABS: MainTab[] = ['home', 'emi', 'history', 'more'];
+
+function readSavedNavigation(): SavedNavigation {
+  const fallback: SavedNavigation = {
+    activeTab: 'home',
+    accountSetupOpen: false,
+    quickAddOpen: false,
+    addTxMode: null,
+    addLoanOpen: false,
+    selectedTxId: null,
+    activeLoanId: null,
+  };
+  try {
+    const raw = window.localStorage.getItem(NAVIGATION_STORAGE_KEY);
+    if (!raw) return fallback;
+    const saved = JSON.parse(raw) as Partial<SavedNavigation>;
+    return {
+      activeTab: VALID_TABS.includes(saved.activeTab as MainTab)
+        ? (saved.activeTab as MainTab)
+        : 'home',
+      accountSetupOpen: saved.accountSetupOpen === true,
+      quickAddOpen: saved.quickAddOpen === true,
+      addTxMode: saved.addTxMode === 'expense' || saved.addTxMode === 'income'
+        ? saved.addTxMode
+        : null,
+      addLoanOpen: saved.addLoanOpen === true,
+      selectedTxId: typeof saved.selectedTxId === 'string' ? saved.selectedTxId : null,
+      activeLoanId: typeof saved.activeLoanId === 'string' ? saved.activeLoanId : null,
+    };
+  } catch {
+    return fallback;
+  }
+}
+
 function FinanceApp() {
   const store = useFinanceStore();
+  const [initialNavigation] = useState(readSavedNavigation);
 
-  const [activeTab, setActiveTab] = useState<MainTab>('home');
-  const [quickAddOpen, setQuickAddOpen] = useState(false);
+  const [activeTab, setActiveTab] = useState<MainTab>(initialNavigation.activeTab);
+  const [quickAddOpen, setQuickAddOpen] = useState(initialNavigation.quickAddOpen);
 
   // Full-screen overlay states
-  const [addTxMode, setAddTxMode] = useState<'expense' | 'income' | null>(null);
+  const [addTxMode, setAddTxMode] = useState<'expense' | 'income' | null>(initialNavigation.addTxMode);
   const [reasonPickerOpen, setReasonPickerOpen] = useState(false);
   const [pendingEmiContext, setPendingEmiContext] =
     useState<PendingEmiPaymentContext | null>(null);
-  const [addLoanOpen, setAddLoanOpen] = useState(false);
-  const [accountSetupOpen, setAccountSetupOpen] = useState(false);
+  const [addLoanOpen, setAddLoanOpen] = useState(initialNavigation.addLoanOpen);
+  const [accountSetupOpen, setAccountSetupOpen] = useState(initialNavigation.accountSetupOpen);
 
   // Drawers
-  const [selectedTx, setSelectedTx] = useState<Transaction | null>(null);
+  const [selectedTx, setSelectedTx] = useState<Transaction | null>(
+    () => store.transactions.find((tx) => tx.id === initialNavigation.selectedTxId) || null,
+  );
   const [editingTx, setEditingTx] = useState<Transaction | null>(null);
-  const [activeLoanId, setActiveLoanId] = useState<string | null>(null);
+  const [activeLoanId, setActiveLoanId] = useState<string | null>(initialNavigation.activeLoanId);
 
   const activeLoan = activeLoanId
     ? store.loans.find((l) => l.id === activeLoanId) || null
@@ -72,6 +120,47 @@ function FinanceApp() {
     activeTab,
     accountSetupOpen,
   };
+
+  // Persist only navigation/UI state. Finance records and calculations remain
+  // owned by the existing finance store and are never rewritten here.
+  useEffect(() => {
+    try {
+      const navigation: SavedNavigation = {
+        activeTab,
+        accountSetupOpen,
+        quickAddOpen,
+        addTxMode,
+        addLoanOpen,
+        selectedTxId: selectedTx?.id || null,
+        activeLoanId,
+      };
+      window.localStorage.setItem(NAVIGATION_STORAGE_KEY, JSON.stringify(navigation));
+    } catch {
+      // Navigation persistence is best-effort when browser storage is unavailable.
+    }
+  }, [
+    activeTab,
+    accountSetupOpen,
+    quickAddOpen,
+    addTxMode,
+    addLoanOpen,
+    selectedTx,
+    activeLoanId,
+  ]);
+
+  // Resolve saved entity IDs after the finance store has hydrated.
+  useEffect(() => {
+    if (!initialNavigation.selectedTxId || selectedTx) return;
+    const restoredTransaction = store.transactions.find(
+      (tx) => tx.id === initialNavigation.selectedTxId,
+    );
+    if (restoredTransaction) setSelectedTx(restoredTransaction);
+  }, [initialNavigation.selectedTxId, selectedTx, store.transactions]);
+
+  useEffect(() => {
+    if (!activeLoanId) return;
+    if (!store.loans.some((loan) => loan.id === activeLoanId)) setActiveLoanId(null);
+  }, [activeLoanId, store.loans]);
 
   useEffect(() => {
     configureNativeStatusBar();
