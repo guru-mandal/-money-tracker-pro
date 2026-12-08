@@ -631,7 +631,7 @@ export function useFinanceStore() {
       if (typeof rawJson !== 'string' || !rawJson.trim()) {
         return { ok: false, message: 'Backup file is empty. Your current data was not changed.' };
       }
-      const parsed: unknown = JSON.parse(rawJson.replace(/^\\uFEFF/, '').trim());
+      const parsed: unknown = JSON.parse(rawJson.replace(/^\uFEFF/, '').trim());
       if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
         return { ok: false, message: 'Invalid backup: expected a JSON object. Your current data was not changed.' };
       }
