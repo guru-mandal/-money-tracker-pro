@@ -608,7 +608,7 @@ export function useFinanceStore() {
     return JSON.stringify(payload, null, 2);
   }, [state]);
 
-  const importBackupJson = useCallback((rawJson: string): { ok: boolean; message: string } => {
+  const importBackupJson = useCallback(async (rawJson: string): Promise<{ ok: boolean; message: string }> => {
     try {
       const parsed = JSON.parse(rawJson) as Partial<MoneyTrackerBackup>;
       if (!parsed || ![1, 2, 3].includes(Number(parsed.version)) ||
@@ -673,10 +673,23 @@ export function useFinanceStore() {
         accounts: ensurePrimaryAccount(parsed.accounts || DEFAULT_FINANCE_ACCOUNTS),
         privacyMasked: Boolean(parsed.privacyMasked),
       };
+      // Persist the imported snapshot before showing a successful restore.
+      if (isNativeFinanceStorage()) {
+        const ciphertext = await encryptFinanceData(JSON.stringify(nextState));
+        const currentCiphertext = localStorage.getItem(ENCRYPTED_STORAGE_KEY);
+        if (currentCiphertext) localStorage.setItem(ENCRYPTED_PREVIOUS_STORAGE_KEY, currentCiphertext);
+        localStorage.setItem(ENCRYPTED_STORAGE_KEY, ciphertext);
+        localStorage.removeItem(STORAGE_KEY);
+        localStorage.removeItem(PREVIOUS_STORAGE_KEY);
+      } else {
+        const currentSnapshot = localStorage.getItem(STORAGE_KEY);
+        if (currentSnapshot) localStorage.setItem(PREVIOUS_STORAGE_KEY, currentSnapshot);
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(nextState));
+      }
       setState(nextState);
       return {
         ok: true,
-        message: `Restored ${nextState.transactions.length} transactions and ${nextState.loans.length} loans with EMI schedules, categories and accounts.`,
+        message: `Backup restored and saved successfully: ${nextState.transactions.length} transactions, ${nextState.loans.length} loans, EMI schedules, categories and accounts.`,
       };
     } catch {
       return { ok: false, message: 'Could not parse backup JSON. Your current data was not changed.' };
