@@ -18,7 +18,7 @@ interface BackupShape {
 }
 function inspectBackup(raw: string): { data: BackupShape; summary: string } {
   if (!raw.trim()) throw new Error('The selected backup file is empty.');
-  const parsed: unknown = JSON.parse(raw.replace(/^\\uFEFF/, '').trim());
+  const parsed: unknown = JSON.parse(raw.replace(/^\uFEFF/, '').trim());
   if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
     throw new Error('Invalid backup file. Expected a JSON object.');
   }
