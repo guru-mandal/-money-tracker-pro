@@ -596,26 +596,89 @@ export function useFinanceStore() {
   }, []);
 
   const exportBackupJson = useCallback((): string => {
-    const payload: MoneyTrackerBackup = {
-      version: 3,
-      exportedAt: new Date().toISOString(),
+    const storage: Record<string, string> = {};
+    try {
+      for (let index = 0; index < localStorage.length; index += 1) {
+        const key = localStorage.key(index);
+        if (key) {
+          const value = localStorage.getItem(key);
+          if (value !== null) storage[key] = value;
+        }
+      }
+    } catch { /* The finance snapshot below remains exportable if storage enumeration is unavailable. */ }
+
+    const data = {
+      ...state,
       transactions: state.transactions,
       loans: state.loans,
-      customCategories: state.customCategories,
       accounts: state.accounts,
-      privacyMasked: state.privacyMasked,
+      creditCards: state.accounts.filter((account) => account.type === 'credit_card'),
+      settings: { privacyMasked: state.privacyMasked },
     };
-    return JSON.stringify(payload, null, 2);
+    const payload = {
+      version: "2.0",
+      exportedAt: new Date().toISOString(),
+      storage,
+      data,
+    };
+    const json = JSON.stringify(payload, null, 2);
+    if (!json || json === '{}' || json.length < 2) throw new Error('Backup could not be serialized.');
+    return json;
   }, [state]);
 
   const importBackupJson = useCallback(async (rawJson: string): Promise<{ ok: boolean; message: string }> => {
     try {
-      const parsed = JSON.parse(rawJson) as Partial<MoneyTrackerBackup>;
-      if (!parsed || ![1, 2, 3].includes(Number(parsed.version)) ||
-          !Array.isArray(parsed.transactions) || !Array.isArray(parsed.loans) ||
-          (parsed.customCategories !== undefined && !Array.isArray(parsed.customCategories)) ||
-          (parsed.accounts !== undefined && !Array.isArray(parsed.accounts))) {
-        return { ok: false, message: 'Invalid backup version or file structure. Your current data was not changed.' };
+      if (typeof rawJson !== 'string' || !rawJson.trim()) {
+        return { ok: false, message: 'Backup file is empty. Your current data was not changed.' };
+      }
+      const parsed: unknown = JSON.parse(rawJson.replace(/^\\uFEFF/, '').trim());
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+        return { ok: false, message: 'Invalid backup: expected a JSON object. Your current data was not changed.' };
+      }
+      const root = parsed as Record<string, unknown>;
+      const storage = root.storage && typeof root.storage === 'object' && !Array.isArray(root.storage)
+        ? root.storage as Record<string, unknown> : {};
+      const wrappedData = root.data && typeof root.data === 'object' && !Array.isArray(root.data)
+        ? root.data as Record<string, unknown> : null;
+
+      const parseStored = (value: unknown): unknown => {
+        if (typeof value !== 'string') return value;
+        try { return JSON.parse(value); } catch { return value; }
+      };
+      const storedSnapshot = parseStored(storage[STORAGE_KEY]) ?? parseStored(storage[PREVIOUS_STORAGE_KEY]);
+      const candidate = wrappedData ?? (storedSnapshot && typeof storedSnapshot === 'object'
+        ? storedSnapshot as Record<string, unknown> : root);
+      const readValue = (key: string): unknown =>
+        candidate[key] ?? parseStored(storage[key]) ?? parseStored(storage[`money_tracker_${key}`]);
+
+      const rawTransactions = readValue('transactions');
+      const rawLoans = readValue('loans');
+      const rawCategories = readValue('customCategories') ?? readValue('categories');
+      const rawAccounts = readValue('accounts');
+      const rawCreditCards = readValue('creditCards');
+      const settings = readValue('settings');
+      const privacyMasked = typeof candidate.privacyMasked === 'boolean'
+        ? candidate.privacyMasked
+        : Boolean(settings && typeof settings === 'object' && (settings as Record<string, unknown>).privacyMasked);
+
+      const transactions = Array.isArray(rawTransactions) ? rawTransactions : [];
+      const loans = Array.isArray(rawLoans) ? rawLoans : [];
+      const customCategories = Array.isArray(rawCategories) ? rawCategories : [];
+      let accounts = Array.isArray(rawAccounts) ? rawAccounts as FinanceAccount[] : [];
+      if (!accounts.length && Array.isArray(rawCreditCards)) {
+        accounts = (rawCreditCards as Array<Record<string, unknown>>).map((card, index) => ({
+          id: String(card.id ?? `imported_card_${index}`),
+          name: String(card.name ?? card.cardName ?? `Credit Card ${index + 1}`),
+          type: 'credit_card' as const,
+          openingBalance: Number(card.openingBalance ?? card.balance ?? 0),
+          creditLimit: Number(card.creditLimit ?? card.limit ?? 0),
+          isDefault: false,
+        }));
+      }
+      const hasFinancePayload = Array.isArray(rawTransactions) || Array.isArray(rawLoans) ||
+        Array.isArray(rawAccounts) || Array.isArray(rawCreditCards) || Array.isArray(rawCategories);
+      if (!hasFinancePayload) {
+        return { ok: false, message: 'This JSON does not contain recognizable Money Tracker data. Nothing was changed.' };
       }
 
       const validTransaction = (value: unknown): value is Transaction => {
@@ -647,52 +710,64 @@ export function useFinanceStore() {
           ['expense', 'income'].includes(String(category.type)) &&
           typeof category.icon === 'string' && typeof category.color === 'string';
       };
-
-      if (!parsed.transactions.every(validTransaction) || !parsed.loans.every(validLoan) ||
-          (parsed.customCategories && !parsed.customCategories.every(validCategory))) {
-        return { ok: false, message: 'Backup contains invalid transaction, loan, EMI or category records. Nothing was restored.' };
-      }
-
       const validAccount = (value: unknown): value is FinanceAccount => {
         if (!value || typeof value !== 'object') return false;
         const account = value as Partial<FinanceAccount>;
         return typeof account.id === 'string' && typeof account.name === 'string' &&
           ['bank', 'wallet', 'credit_card'].includes(String(account.type)) &&
           typeof account.openingBalance === 'number' && Number.isFinite(account.openingBalance) &&
-          (account.creditLimit === undefined || (typeof account.creditLimit === 'number' && Number.isFinite(account.creditLimit) && account.creditLimit >= 0)) &&
-          (account.isPrimary === undefined || typeof account.isPrimary === 'boolean');
+          (account.creditLimit === undefined || (typeof account.creditLimit === 'number' &&
+            Number.isFinite(account.creditLimit) && account.creditLimit >= 0));
       };
-      if (parsed.accounts && !parsed.accounts.every(validAccount)) {
-        return { ok: false, message: 'Backup contains invalid account records. Nothing was restored.' };
+      if (!transactions.every(validTransaction) || !loans.every(validLoan) ||
+          !customCategories.every(validCategory) || !accounts.every(validAccount)) {
+        return { ok: false, message: 'Backup contains invalid finance records. Your existing data was not changed.' };
       }
 
       const nextState: PersistedState = {
-        transactions: parsed.transactions,
-        loans: parsed.loans,
-        customCategories: parsed.customCategories || [],
-        accounts: ensurePrimaryAccount(parsed.accounts || DEFAULT_FINANCE_ACCOUNTS),
-        privacyMasked: Boolean(parsed.privacyMasked),
+        transactions: transactions as Transaction[],
+        loans: loans as LoanRecord[],
+        customCategories: customCategories as CategoryItem[],
+        accounts: ensurePrimaryAccount(accounts.length ? accounts : DEFAULT_FINANCE_ACCOUNTS),
+        privacyMasked,
       };
-      // Persist the imported snapshot before showing a successful restore.
+
+      // Restore portable local settings first. Native encrypted finance storage is
+      // deliberately re-created from the validated/decrypted finance snapshot below.
+      for (const [key, value] of Object.entries(storage)) {
+        if (typeof value !== 'string' || !key) continue;
+        if ([ENCRYPTED_STORAGE_KEY, ENCRYPTED_PREVIOUS_STORAGE_KEY, STORAGE_KEY, PREVIOUS_STORAGE_KEY].includes(key)) continue;
+        localStorage.setItem(key, value);
+      }
+      const snapshot = JSON.stringify(nextState);
       if (isNativeFinanceStorage()) {
-        const ciphertext = await encryptFinanceData(JSON.stringify(nextState));
+        const ciphertext = await encryptFinanceData(snapshot);
         const currentCiphertext = localStorage.getItem(ENCRYPTED_STORAGE_KEY);
         if (currentCiphertext) localStorage.setItem(ENCRYPTED_PREVIOUS_STORAGE_KEY, currentCiphertext);
         localStorage.setItem(ENCRYPTED_STORAGE_KEY, ciphertext);
         localStorage.removeItem(STORAGE_KEY);
         localStorage.removeItem(PREVIOUS_STORAGE_KEY);
       } else {
-        const currentSnapshot = localStorage.getItem(STORAGE_KEY);
-        if (currentSnapshot) localStorage.setItem(PREVIOUS_STORAGE_KEY, currentSnapshot);
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(nextState));
+        const previous = localStorage.getItem(STORAGE_KEY);
+        if (previous) localStorage.setItem(PREVIOUS_STORAGE_KEY, previous);
+        localStorage.setItem(STORAGE_KEY, snapshot);
       }
+      writeSequence.current += 1;
       setState(nextState);
+      const accountCount = nextState.accounts.length;
+      const transactionCount = nextState.transactions.length;
+      window.setTimeout(() => window.location.reload(), 600);
       return {
         ok: true,
-        message: `Backup restored and saved successfully: ${nextState.transactions.length} transactions, ${nextState.loans.length} loans, EMI schedules, categories and accounts.`,
+        message: `Backup restored: ${accountCount} accounts, ${transactionCount} transactions. Loans and credit cards restored too.`,
       };
-    } catch {
-      return { ok: false, message: 'Could not parse backup JSON. Your current data was not changed.' };
+    } catch (error) {
+      return {
+        ok: false,
+        message: error instanceof Error && error.message
+          ? `Backup restore failed: ${error.message}`
+          : 'Could not read this JSON backup. Your current data was not changed.',
+      };
     }
   }, []);
 
