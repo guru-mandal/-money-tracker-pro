@@ -4,7 +4,7 @@ import { exportJsonBackupNativeOrWeb, getBackupSecureValue, setBackupSecureValue
 
 interface BackupPanelProps {
   onExportJson: () => string;
-  onImportJson: (raw: string) => { ok: boolean; message: string };
+  onImportJson: (raw: string) => Promise<{ ok: boolean; message: string }>;
   section?: 'cloud' | 'local' | 'all';
   onBackupComplete?: (timestamp: string) => void;
 }
@@ -157,11 +157,19 @@ export const CloudBackupPanel: React.FC<BackupPanelProps> = ({ onExportJson, onI
     } finally { setBusy(false); }
   };
 
-  const confirmRestore = () => {
-    if (!pendingRestore) return;
-    const result = onImportJson(pendingRestore.raw);
-    notify(result.message, !result.ok);
-    if (result.ok) setPendingRestore(null);
+  const confirmRestore = async () => {
+    if (!pendingRestore || busy) return;
+    setBusy(true);
+    notify('Restoring backup and saving it securely…');
+    try {
+      const result = await onImportJson(pendingRestore.raw);
+      notify(result.message, !result.ok);
+      if (result.ok) setPendingRestore(null);
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Backup restore failed. Your existing data was not intentionally replaced.', true);
+    } finally {
+      setBusy(false);
+    }
   };
 
   const handleExport = async () => {
@@ -171,23 +179,39 @@ export const CloudBackupPanel: React.FC<BackupPanelProps> = ({ onExportJson, onI
     notify(result.message, !result.success);
   };
 
-  const handleFile = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
+  const handleFile = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const input = event.currentTarget;
+    const file = input.files?.[0];
+    input.value = '';
     if (!file) return;
-    if (!file.name.toLowerCase().endsWith('.json')) { notify('Please select a .json backup file.', true); event.target.value = ''; return; }
-    if (file.size > 25 * 1024 * 1024) { notify('Backup file is too large. Maximum supported size is 25 MB.', true); event.target.value = ''; return; }
-    const reader = new FileReader();
-    reader.onload = () => {
-      try {
-        const raw = typeof reader.result === 'string' ? reader.result : '';
-        const inspected = inspectBackup(raw);
-        setPendingRestore({ raw, summary: inspected.summary });
-        notify('Review the backup preview below, then confirm restore.');
-      } catch (err) { notify(err instanceof Error ? err.message : 'Invalid backup file.', true); }
-    };
-    reader.onerror = () => notify('Could not read the selected file.', true);
-    reader.readAsText(file);
-    event.target.value = '';
+    if (!file.name.toLowerCase().endsWith('.json') && file.type !== 'application/json' && file.type !== 'text/json') {
+      notify('Please choose a Money Tracker .json backup file.', true); return;
+    }
+    if (file.size === 0) { notify('The selected backup file is empty.', true); return; }
+    if (file.size > 25 * 1024 * 1024) { notify('Backup file is too large. Maximum supported size is 25 MB.', true); return; }
+    setBusy(true);
+    notify('Reading backup file…');
+    try {
+      let raw = '';
+      if (typeof file.text === 'function') {
+        raw = await file.text();
+      } else {
+        raw = await new Promise<string>((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(typeof reader.result === 'string' ? reader.result : '');
+          reader.onerror = () => reject(new Error('Android could not read the selected file. Try choosing it from Downloads or Files.'));
+          reader.readAsText(file);
+        });
+      }
+      raw = raw.replace(/^\uFEFF/, '').trim();
+      const inspected = inspectBackup(raw);
+      setPendingRestore({ raw, summary: inspected.summary });
+      notify('Backup file read successfully. Review the preview, then tap Confirm Restore.');
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Could not read this backup file. Check that it is a valid Money Tracker JSON backup.', true);
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (
@@ -222,8 +246,8 @@ export const CloudBackupPanel: React.FC<BackupPanelProps> = ({ onExportJson, onI
         <p className="text-xs text-slate-400">Export all transactions, loans, EMI payment history and custom categories, or import a backup from your device. Bank, wallet and card balances are recalculated from the restored ledger. PIN credentials remain protected on this device and must be set up again on a new device.</p>
         <div className="grid grid-cols-2 gap-2">
           <button type="button" onClick={() => void handleExport()} className="min-h-[46px] rounded-xl bg-emerald-400 text-xs font-bold text-[#0b110e] flex items-center justify-center gap-2"><Download size={16}/> Export Backup File (.json)</button>
-          <button type="button" onClick={() => fileRef.current?.click()} className="min-h-[46px] rounded-xl border border-emerald-400/25 bg-white/[0.06] text-xs font-semibold text-white flex items-center justify-center gap-2"><Upload size={16}/> Import Backup File (.json)</button>
-          <input ref={fileRef} type="file" accept=".json,application/json" onChange={handleFile} className="hidden" />
+          <button type="button" onClick={() => { if (fileRef.current) { fileRef.current.value = ''; fileRef.current.click(); } }} className="min-h-[46px] rounded-xl border border-emerald-400/25 bg-white/[0.06] text-xs font-semibold text-white flex items-center justify-center gap-2"><Upload size={16}/> Import Backup File (.json)</button>
+          <input ref={fileRef} type="file" accept=".json,application/json,text/json" onChange={handleFile} className="absolute h-px w-px opacity-0 pointer-events-none" />
         </div>
       </section> : null}
 
@@ -236,7 +260,7 @@ export const CloudBackupPanel: React.FC<BackupPanelProps> = ({ onExportJson, onI
           <p className="text-[11px] text-slate-400">Restoring replaces the current transactions, loans, EMI schedules and custom categories on this device. Export your current data first if you may need it.</p>
           <div className="grid grid-cols-2 gap-2">
             <button type="button" onClick={() => setPendingRestore(null)} className="min-h-[44px] rounded-xl bg-white/[0.07] text-xs font-semibold text-slate-200">Cancel</button>
-            <button type="button" onClick={confirmRestore} className="min-h-[44px] rounded-xl bg-amber-300 text-xs font-bold text-[#17130a]">Confirm Restore</button>
+            <button type="button" onClick={() => void confirmRestore()} disabled={busy} className="min-h-[44px] rounded-xl bg-amber-300 text-xs font-bold text-[#17130a] disabled:opacity-50">{busy ? "Restoring…" : "Confirm Restore"}</button>
           </div>
         </section>
       ) : null}
