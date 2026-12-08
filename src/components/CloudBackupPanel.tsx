@@ -1,10 +1,11 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Cloud, Download, FileJson, ShieldCheck, Upload } from 'lucide-react';
 import { exportJsonBackupNativeOrWeb, getBackupSecureValue, setBackupSecureValue } from '../utils/capacitorBridge';
 
 interface BackupPanelProps {
   onExportJson: () => string;
   onImportJson: (raw: string) => Promise<{ ok: boolean; message: string }>;
+  onPickImportFile: () => void;
   section?: 'cloud' | 'local' | 'all';
   onBackupComplete?: (timestamp: string) => void;
 }
@@ -65,8 +66,7 @@ function formatBackupDate(value: string): string {
   });
 }
 
-export const CloudBackupPanel: React.FC<BackupPanelProps> = ({ onExportJson, onImportJson, section = 'all', onBackupComplete }) => {
-  const fileRef = useRef<HTMLInputElement | null>(null);
+export const CloudBackupPanel: React.FC<BackupPanelProps> = ({ onExportJson, onImportJson, onPickImportFile, section = 'all', onBackupComplete }) => {
   const [token, setToken] = useState('');
   const [gistId, setGistId] = useState('');
   const [lastBackedUp, setLastBackedUp] = useState('');
@@ -202,40 +202,7 @@ export const CloudBackupPanel: React.FC<BackupPanelProps> = ({ onExportJson, onI
     notify(result.message, !result.success);
   };
 
-  const handleFile = async (event: React.ChangeEvent<HTMLInputElement>) => {
-    const input = event.currentTarget;
-    const file = input.files?.[0];
-    input.value = '';
-    if (!file) return;
-    if (!file.name.toLowerCase().endsWith('.json')) {
-      notify('Please choose a Money Tracker .json backup file.', true); return;
-    }
-    if (file.size === 0) { notify('The selected backup file is empty.', true); return; }
-    if (file.size > 25 * 1024 * 1024) { notify('Backup file is too large. Maximum supported size is 25 MB.', true); return; }
-    setBusy(true);
-    notify('Reading backup file…');
-    try {
-      let raw = '';
-      if (typeof file.text === 'function') {
-        raw = await file.text();
-      } else {
-        raw = await new Promise<string>((resolve, reject) => {
-          const reader = new FileReader();
-          reader.onload = () => resolve(typeof reader.result === 'string' ? reader.result : '');
-          reader.onerror = () => reject(new Error('Android could not read the selected file. Try choosing it from Downloads or Files.'));
-          reader.readAsText(file);
-        });
-      }
-      raw = raw.replace(/^\uFEFF/, '').trim();
-      const inspected = inspectBackup(raw);
-      setPendingRestore({ raw, summary: inspected.summary });
-      notify('Backup file read successfully. Review the preview, then tap Confirm Restore.');
-    } catch (err) {
-      notify(err instanceof Error ? err.message : 'Could not read this backup file. Check that it is a valid Money Tracker JSON backup.', true);
-    } finally {
-      setBusy(false);
-    }
-  };
+
 
   return (
     <div className="space-y-4">
@@ -269,8 +236,7 @@ export const CloudBackupPanel: React.FC<BackupPanelProps> = ({ onExportJson, onI
         <p className="text-xs text-slate-400">Export all transactions, loans, EMI payment history and custom categories, or import a backup from your device. Bank, wallet and card balances are recalculated from the restored ledger. PIN credentials remain protected on this device and must be set up again on a new device.</p>
         <div className="grid grid-cols-2 gap-2">
           <button type="button" onClick={() => void handleExport()} className="min-h-[46px] rounded-xl bg-emerald-400 text-xs font-bold text-[#0b110e] flex items-center justify-center gap-2"><Download size={16}/> Export Backup File (.json)</button>
-          <button type="button" onClick={() => { if (fileRef.current) { fileRef.current.value = ''; fileRef.current.click(); } }} className="min-h-[46px] rounded-xl border border-emerald-400/25 bg-white/[0.06] text-xs font-semibold text-white flex items-center justify-center gap-2"><Upload size={16}/> Import Backup File (.json)</button>
-          <input ref={fileRef} type="file" accept=".json,application/json,text/json,*/*" onChange={handleFile} className="absolute h-px w-px opacity-0 pointer-events-none" />
+          <button type="button" onClick={onPickImportFile} className="min-h-[46px] rounded-xl border border-emerald-400/25 bg-white/[0.06] text-xs font-semibold text-white flex items-center justify-center gap-2"><Upload size={16}/> Import Backup File (.json)</button>
         </div>
       </section> : null}
 
