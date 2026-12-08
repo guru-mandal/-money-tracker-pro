@@ -62,3 +62,6 @@ See docs/ANDROID_DEVICE_TEST_CHECKLIST.md for physical-device validation steps. 
 ## Automated tests
 
 npm run test runs finance calculation and EMI date unit tests. Android instrumentation tests verify Android Keystore AES-GCM round-trip/tamper rejection and that MainActivity launches in an Android emulator.
+
+
+Backup format v2.0 stores a complete portable snapshot and supports legacy JSON restore formats.
