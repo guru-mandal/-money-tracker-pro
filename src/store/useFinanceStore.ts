@@ -655,8 +655,9 @@ export function useFinanceStore() {
       const rawLoans = readValue('loans');
       const rawCategories = readValue('customCategories') ?? readValue('categories');
       const rawAccounts = readValue('accounts');
-      const rawCreditCards = readValue('creditCards');
-      const settings = readValue('settings');
+      const rawCreditCards = readValue('creditCards') ?? readValue('cards');
+      const rawOpeningBalances = parseStored(readValue('openingBalances'));
+      const settings = parseStored(readValue('settings'));
       const privacyMasked = typeof candidate.privacyMasked === 'boolean'
         ? candidate.privacyMasked
         : Boolean(settings && typeof settings === 'object' && (settings as Record<string, unknown>).privacyMasked);
@@ -664,7 +665,7 @@ export function useFinanceStore() {
       const transactions = Array.isArray(rawTransactions) ? rawTransactions : [];
       const loans = Array.isArray(rawLoans) ? rawLoans : [];
       const customCategories = Array.isArray(rawCategories) ? rawCategories : [];
-      let accounts = Array.isArray(rawAccounts) ? rawAccounts as FinanceAccount[] : [];
+      let accounts = Array.isArray(rawAccounts) ? rawAccounts as FinanceAccount[] : [...state.accounts];
       if (Array.isArray(rawCreditCards)) {
         const importedCards = (rawCreditCards as Array<Record<string, unknown>>).map((card, index) => ({
           id: String(card.id ?? `imported_card_${index}`),
@@ -678,8 +679,22 @@ export function useFinanceStore() {
         const existingNames = new Set(accounts.filter((account) => account.type === 'credit_card').map((account) => account.name.toLowerCase()));
         accounts = [...accounts, ...importedCards.filter((card) => !existingIds.has(card.id) && !existingNames.has(card.name.toLowerCase()))];
       }
+      if (rawOpeningBalances && typeof rawOpeningBalances === 'object' && !Array.isArray(rawOpeningBalances)) {
+        const balances = rawOpeningBalances as Record<string, unknown>;
+        accounts = accounts.map((account) => {
+          const rawBalance = balances[account.id] ?? balances[account.name];
+          const balanceValue = rawBalance && typeof rawBalance === 'object'
+            ? (rawBalance as Record<string, unknown>).openingBalance ?? (rawBalance as Record<string, unknown>).balance
+            : rawBalance;
+          const numericBalance = Number(balanceValue);
+          return balanceValue !== undefined && Number.isFinite(numericBalance)
+            ? { ...account, openingBalance: numericBalance }
+            : account;
+        });
+      }
       const hasFinancePayload = Array.isArray(rawTransactions) || Array.isArray(rawLoans) ||
-        Array.isArray(rawAccounts) || Array.isArray(rawCreditCards) || Array.isArray(rawCategories);
+        Array.isArray(rawAccounts) || Array.isArray(rawCreditCards) || Array.isArray(rawCategories) ||
+        (rawOpeningBalances !== null && typeof rawOpeningBalances === 'object');
       if (!hasFinancePayload) {
         return { ok: false, message: 'This JSON does not contain recognizable Money Tracker data. Nothing was changed.' };
       }
@@ -738,9 +753,13 @@ export function useFinanceStore() {
       // Restore portable local settings first. Native encrypted finance storage is
       // deliberately re-created from the validated/decrypted finance snapshot below.
       for (const [key, value] of Object.entries(storage)) {
-        if (typeof value !== 'string' || !key) continue;
+        if (!key) continue;
+        // PIN, biometric, recovery and Android App Lock credentials are device-bound.
+        // Never replace or erase the credentials already configured on this device.
+        if (/(pin|biometric|applock|app_lock|recovery|security)/i.test(key)) continue;
         if ([ENCRYPTED_STORAGE_KEY, ENCRYPTED_PREVIOUS_STORAGE_KEY, STORAGE_KEY, PREVIOUS_STORAGE_KEY].includes(key)) continue;
-        localStorage.setItem(key, value);
+        const serializedValue = typeof value === 'string' ? value : JSON.stringify(value);
+        if (serializedValue !== undefined) localStorage.setItem(key, serializedValue);
       }
       const snapshot = JSON.stringify(nextState);
       if (isNativeFinanceStorage()) {
@@ -759,10 +778,12 @@ export function useFinanceStore() {
       setState(nextState);
       const accountCount = nextState.accounts.length;
       const transactionCount = nextState.transactions.length;
-      window.setTimeout(() => window.location.reload(), 600);
+      const loanCount = nextState.loans.length;
+      const creditCardCount = nextState.accounts.filter((account) => account.type === 'credit_card').length;
+      window.setTimeout(() => window.location.reload(), 500);
       return {
         ok: true,
-        message: `Backup restored: ${accountCount} accounts, ${transactionCount} transactions. Loans and credit cards restored too.`,
+        message: `Restored: ${transactionCount} transactions, ${loanCount} loans, ${accountCount} accounts, ${creditCardCount} credit cards.`,
       };
     } catch (error) {
       return {
@@ -772,7 +793,7 @@ export function useFinanceStore() {
           : 'Could not read this JSON backup. Your current data was not changed.',
       };
     }
-  }, []);
+  }, [state]);
 
   const resetAllData = useCallback(() => {
     setState(EMPTY_STATE);
