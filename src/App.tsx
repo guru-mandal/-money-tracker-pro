@@ -158,9 +158,9 @@ function FinanceApp() {
   }, [initialNavigation.selectedTxId, selectedTx, store.transactions]);
 
   useEffect(() => {
-    if (!activeLoanId) return;
+    if (!store.isHydrated || !activeLoanId) return;
     if (!store.loans.some((loan) => loan.id === activeLoanId)) setActiveLoanId(null);
-  }, [activeLoanId, store.loans]);
+  }, [activeLoanId, store.isHydrated, store.loans]);
 
   useEffect(() => {
     configureNativeStatusBar();
