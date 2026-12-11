@@ -393,3 +393,15 @@ html,body { background:var(--lux-bg); }
 .balance-dots button.active{width:25px}
 .balance-dots button.active::before{width:21px;background:#a7f7cc;left:2px}
 @keyframes balance-slide-in{from{opacity:.4;transform:translateX(8px)}to{opacity:1;transform:translateX(0)}}
+
+
+/* Finger-tracked card deck with directional spring-like settling and edge resistance. */
+.balance-viewport{overflow:hidden;touch-action:pan-y;border-radius:29px;isolation:isolate}
+.balance-track{display:flex;align-items:stretch;gap:10px;width:100%;transition:transform .42s cubic-bezier(.22,.85,.26,1);will-change:transform}
+.balance-track.dragging{transition:none}
+.balance-track .balance-slide{flex:0 0 100%;min-width:0;animation:none;box-shadow:inset 0 1px 1px #fff3;cursor:grab}
+.balance-track.dragging .balance-slide{cursor:grabbing}
+.balance-track .balance-slide-content{animation:none}
+.balance-track .balance-slide[data-active="false"]{pointer-events:none}
+.balance-dot button:focus-visible{outline:2px solid #a7f7cc}
+@media(prefers-reduced-motion:reduce){.balance-track{transition:none}}

@@ -29,23 +29,34 @@ try {
   });
   await page.goto('http://money-tracker.test/');
   await page.getByRole('button',{name:'Total balance, tap to view credit card usage'}).waitFor();
-  await page.locator('.lux-balance').waitFor();
+  await page.locator('.balance-slide[data-active="true"] .lux-balance').waitFor();
   await page.screenshot({path:output+'/01-home.png',fullPage:true});
   await page.getByRole('button',{name:'Total balance, tap to view credit card usage'}).click();
-  await page.getByText('CREDIT CARD USAGE',{exact:true}).waitFor();
+  await page.locator('.balance-slide[data-active="true"]').getByText('CREDIT CARD USAGE',{exact:true}).waitFor();
   await page.screenshot({path:output+'/07-card-usage.png'});
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  const settle = async () => {
+    await page.waitForFunction(() => {
+      const active = document.querySelector('.balance-slide[data-active="true"]');
+      const viewport = document.querySelector('.balance-viewport');
+      return active && viewport && Math.abs(active.getBoundingClientRect().left - viewport.getBoundingClientRect().left) < 1;
+    });
+  };
+  if (await page.locator('.balance-track').evaluate(el=>parseFloat(getComputedStyle(el).transitionDuration)) <= 0) throw new Error('Swipe animation is disabled');
   const client = await page.context().newCDPSession(page);
   const swipe = async (left) => {
-    const box = await page.locator('.balance-slide').boundingBox();
+    await settle();
+    const box = await page.locator('.balance-slide[data-active="true"]').boundingBox();
     const x = box.x + box.width * (left ? .8 : .2), y = box.y + box.height / 2;
     await client.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});
     for(let i=1;i<=5;i++) await client.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:x+(left?-1:1)*box.width*.6*i/5,y}]});
+    await page.locator('.balance-track.dragging').waitFor();
     await client.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
   };
   await swipe(true);
-  await page.getByText('Individual card',{exact:true}).waitFor();
+  await page.locator('.balance-slide[data-active="true"]').getByText('Individual card',{exact:true}).waitFor();
   await swipe(false);
-  await page.getByText('CREDIT CARD USAGE',{exact:true}).waitFor();
+  await page.locator('.balance-slide[data-active="true"]').getByText('CREDIT CARD USAGE',{exact:true}).waitFor();
   await page.getByRole('button',{name:'Previous card',exact:true}).click();
   await page.getByRole('button',{name:'Total balance, tap to view credit card usage'}).waitFor();
   await page.getByRole('button',{name:'Hide amounts'}).click();

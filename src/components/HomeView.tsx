@@ -75,29 +75,66 @@ export const HomeView: React.FC<HomeViewProps> = ({
   const [cardIndex, setCardIndex] = useState(0);
   const cardCount = 2 + creditCards.length;
   const currentIndex = Math.min(cardIndex, cardCount - 1);
-  const selectedCard = currentIndex >= 2 ? creditCards[currentIndex - 2] : null;
-  const limit = selectedCard ? selectedCard.creditLimit ?? 0 : creditSummary.limit;
-  const used = selectedCard ? accountBalances.creditCards[selectedCard.name] ?? selectedCard.openingBalance ?? 0 : creditSummary.used;
-  const available = limit - used;
-  const utilization = limit > 0 ? Math.max(0, used / limit * 100) : 0;
-  const gesture = useRef<{x:number;y:number}|null>(null);
+  const [dragOffset, setDragOffset] = useState(0);
+  const [dragging, setDragging] = useState(false);
+  const gesture = useRef<{x:number;y:number;id:number;time:number;horizontal:boolean}|null>(null);
   const ignoreClick = useRef(0);
   const go = (delta:number) => setCardIndex(i => Math.max(0,Math.min(cardCount-1,Math.min(i,cardCount-1)+delta)));
+  const endDrag = (event: React.PointerEvent<HTMLDivElement>, canceled = false) => {
+    const start=gesture.current;
+    if (!start || start.id !== event.pointerId) return;
+    gesture.current=null;
+    if (start.horizontal) {
+      const dx=event.clientX-start.x;
+      const elapsed=Math.max(1,performance.now()-start.time);
+      ignoreClick.current=Date.now()+350;
+      const threshold=Math.min(85,event.currentTarget.clientWidth*.22);
+      if (!canceled && (Math.abs(dx)>threshold || (Math.abs(dx)>25 && Math.abs(dx)/elapsed>.45))) go(dx<0?1:-1);
+    }
+    setDragging(false);
+    setDragOffset(0);
+  };
 
   return (
     <div className="lux-dashboard">
       <div className="balance-month-row"><button className="lux-month" type="button" onClick={onViewAllHistory}><CalendarClock size={14}/>{formatMonthLabel(getCurrentMonthKey()).replace(' ','-')}<ChevronRight size={13}/></button></div>
       <section className="balance-carousel" aria-label="Balance and credit card carousel">
-        <button type="button" className={`lux-wallet-card balance-slide ${currentIndex ? 'credit-slide' : ''}`}
-          aria-label={currentIndex === 0 ? 'Total balance, tap to view credit card usage' : `${selectedCard?.name || 'Credit card usage'}, tap to view next card`}
-          onPointerDown={e=>{gesture.current={x:e.clientX,y:e.clientY};}}
-          onPointerCancel={()=>{gesture.current=null;}}
-          onPointerUp={e=>{const start=gesture.current;gesture.current=null;if(!start)return;const dx=e.clientX-start.x;const dy=e.clientY-start.y;if(Math.abs(dx)>42 && Math.abs(dx)>Math.abs(dy)*1.25){ignoreClick.current=Date.now()+350;go(dx<0?1:-1);}}}
-          onClick={()=>{if(Date.now()<ignoreClick.current)return;setCardIndex(i=>Math.min(i,cardCount-1)===cardCount-1?0:Math.min(i,cardCount-1)+1);}}
-          onKeyDown={e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();go(e.key==='ArrowLeft'?-1:1);}}}>
+        <div className="balance-viewport"
+          onPointerDown={e=>{if(!e.isPrimary || e.button!==0)return;gesture.current={x:e.clientX,y:e.clientY,id:e.pointerId,time:performance.now(),horizontal:false};}}
+          onPointerMove={e=>{
+            const start=gesture.current;if(!start||start.id!==e.pointerId)return;
+            const dx=e.clientX-start.x,dy=e.clientY-start.y;
+            if(!start.horizontal){
+              if(Math.abs(dy)>10&&Math.abs(dy)>Math.abs(dx)){gesture.current=null;return;}
+              if(Math.abs(dx)<8||Math.abs(dx)<Math.abs(dy)*1.2)return;
+              start.horizontal=true;setDragging(true);
+              e.currentTarget.setPointerCapture(e.pointerId);
+            }
+            const atEdge=(currentIndex===0&&dx>0)||(currentIndex===cardCount-1&&dx<0);
+            setDragOffset(atEdge?dx*.22:Math.max(-e.currentTarget.clientWidth,Math.min(e.currentTarget.clientWidth,dx)));
+          }}
+          onPointerUp={e=>endDrag(e)}
+          onPointerCancel={e=>endDrag(e,true)}
+          onLostPointerCapture={e=>endDrag(e,true)}>
+          <div className={`balance-track ${dragging?'dragging':''}`}
+            style={{transform:`translate3d(calc(-${currentIndex*100}% - ${currentIndex*10}px + ${dragOffset}px),0,0)`}}>
+            {Array.from({length:cardCount},(_,index)=>{
+              const selectedCard=index>=2?creditCards[index-2]:null;
+              const limit=selectedCard?selectedCard.creditLimit??0:creditSummary.limit;
+              const used=selectedCard?accountBalances.creditCards[selectedCard.name]??selectedCard.openingBalance??0:creditSummary.used;
+              const available=limit-used;
+              const utilization=limit>0?Math.max(0,used/limit*100):0;
+              return <button key={selectedCard?.id ?? (index===0?'balance':'credit-summary')} type="button"
+                className={`lux-wallet-card balance-slide ${index?'credit-slide':''}`}
+                data-active={index===currentIndex?'true':'false'}
+                aria-hidden={index!==currentIndex}
+                tabIndex={index===currentIndex?0:-1}
+                aria-label={index===0?'Total balance, tap to view credit card usage':`${selectedCard?.name||'Credit card usage'}, tap to view next card`}
+                onClick={()=>{if(index!==currentIndex||Date.now()<ignoreClick.current)return;setCardIndex(i=>Math.min(i,cardCount-1)===cardCount-1?0:Math.min(i,cardCount-1)+1);}}
+                onKeyDown={e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();go(e.key==='ArrowLeft'?-1:1);}}}>
           <div className="lux-wallet-art" aria-hidden="true"><svg viewBox="0 0 300 230" fill="none"><circle cx="220" cy="108" r="91" stroke="currentColor"/><circle cx="220" cy="108" r="69" stroke="currentColor"/><circle cx="220" cy="108" r="48" stroke="currentColor"/><path d="M93 230 300 22M120 230 300 49M147 230 300 76M174 230 300 103" stroke="currentColor"/></svg></div>
-          <div key={currentIndex} className="balance-slide-content">
-            {currentIndex===0 ? <>
+          <div  className="balance-slide-content">
+            {index===0 ? <>
               <div className="lux-wallet-top"><span><Wallet size={16}/> TOTAL BALANCE</span><Layers3 size={23}/></div>
               <p className="lux-balance tabular-nums"><AnimatedBalance amount={totalBalance} masked={masked}/></p>
               <p className="lux-wallet-note">Cash · Banks · Wallets</p>
@@ -110,7 +147,10 @@ export const HomeView: React.FC<HomeViewProps> = ({
               <div className="credit-slide-foot"><span>{masked?'••% used':Math.round(utilization)+'% used'}</span><span>{selectedCard?'Individual card':creditCards.length+' cards'}</span></div>
             </>}
           </div>
-        </button>
+              </button>;
+            })}
+          </div>
+        </div>
         <div className="balance-carousel-controls"><button type="button" aria-label="Previous card" disabled={currentIndex===0} onClick={()=>go(-1)}><ChevronLeft size={17}/></button><div className="balance-dots">{Array.from({length:cardCount},(_,i)=><button type="button" key={i} aria-label={`Show card ${i+1}`} aria-current={i===currentIndex?'true':undefined} className={i===currentIndex?'active':''} onClick={()=>setCardIndex(i)}/>)}</div><button type="button" aria-label="Next card" disabled={currentIndex===cardCount-1} onClick={()=>go(1)}><ChevronRight size={17}/></button></div>
       </section>
       <section className="lux-quick-actions" aria-label="Quick actions">
