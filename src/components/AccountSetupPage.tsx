@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { ArrowLeft, Check, ChevronRight, ChevronDown, Plus, Wallet } from 'lucide-react';
+import { ArrowLeft, Check, ChevronRight, ChevronDown, Plus, Wallet, Landmark } from 'lucide-react';
 import { FinanceAccount, FinanceAccountType, Transaction } from '../types/finance';
 import { formatINR, formatDisplayDate } from '../utils/format';
 
@@ -15,6 +15,12 @@ interface Props {
 
 type Filter = 'all' | FinanceAccountType;
 type AccountValue = { current: string; limit: string };
+
+// Bundled brand symbols work offline; unknown institutions use a neutral bank icon.
+const bankLogos: Record<string,string> = {
+  'airtel payments bank':'airp','bank of india':'bkid','canara bank':'cnrb',
+  'hdfc bank':'hdfc','jio payments bank':'jiop','punjab national bank':'punb','state bank of india':'sbin',
+};
 
 const monogram = (name: string) => {
   const normalized = name.trim().toLowerCase();
@@ -43,8 +49,7 @@ export const AccountSetupPage: React.FC<Props> = ({ accounts, transactions, bala
   const [message, setMessage] = useState('');
   const [expanded, setExpanded] = useState<string | null>(null);
   const [mode, setMode] = useState<'balance' | 'history' | 'edit'>('balance');
-  const bankSuffix: Record<string, string> = {'Airtel Payments Bank':'1670','Punjab National Bank':'0767','HDFC Bank':'6488','Canara Bank':'4184','Bank of India':'9742'};
-  const displayName = (account: FinanceAccount) => account.type === 'bank' && bankSuffix[account.name] ? account.name + ' - ' + bankSuffix[account.name] : account.name;
+  const displayName = (account: FinanceAccount) => account.type === 'bank' ? account.name.replace(/\s*[-–—]\s*\d{4}\s*$/, '') : account.name;
 
 
   const currentFor = (account: FinanceAccount) => account.type === 'bank'
@@ -183,7 +188,9 @@ export const AccountSetupPage: React.FC<Props> = ({ accounts, transactions, bala
               <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/[0.07]"><div className="h-full rounded-full transition-all" style={{ width: `${utilization}%`, backgroundColor: tint }} /></div>
             </> : <>
               <button type="button" aria-expanded={expanded === account.id} aria-label={`View ${displayName(account)} balance`} onClick={()=>{setExpanded(expanded===account.id?null:account.id);setMode('balance');setMessage('');}} className="flex min-h-12 w-full items-center gap-3 text-left">
-                <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full border border-emerald-400/20 bg-emerald-400/10 text-[11px] font-extrabold text-emerald-300">{monogram(account.name)}</span>
+                <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full border border-emerald-400/20 bg-emerald-400/10 text-[11px] font-extrabold text-emerald-300">
+                  {account.type==='bank' ? (bankLogos[displayName(account).trim().toLowerCase()] ? <img className="h-7 w-7 object-contain" src={`/bank-logos/${bankLogos[displayName(account).trim().toLowerCase()]}.svg`} alt="" aria-hidden="true"/> : <Landmark size={22} aria-hidden="true"/>) : monogram(account.name)}
+                </span>
                 <div className="min-w-0 flex-1"><p className="text-sm font-bold text-white">{displayName(account)}</p><p className="text-[10px] text-slate-400">{account.type==='bank'?'Bank account':'Wallet'}</p></div>
                 {expanded===account.id?<ChevronDown size={19}/>:<ChevronRight size={19}/>}
               </button>

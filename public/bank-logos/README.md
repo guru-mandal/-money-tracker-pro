@@ -1,0 +1,1 @@
+Bank symbols sourced from https://github.com/praveenpuglia/indian-banks/tree/main/assets/logos (symbol.svg files). Used for identification of the corresponding institutions. Logos and marks remain the property of their respective owners. No affiliation is implied.

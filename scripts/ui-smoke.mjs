@@ -31,7 +31,7 @@ try {
       {id:'sbm',type:'expense',amount:345,date:months[3],categoryId:'exp_food',categoryName:'Food',notes:'SBM only purchase',paymentMethod:'Credit Card',creditCardName:'SBM Rupay Credit Card',createdAt:months[3]},
       {id:'utkarsh',type:'expense',amount:567,date:months[3],categoryId:'exp_shopping',categoryName:'Shopping',notes:'Utkarsh only purchase',paymentMethod:'Credit Card',creditCardName:'Utkarsh Wish Credit Card',createdAt:months[3]}
     );
-    localStorage.setItem('money_tracker_v1_data',JSON.stringify({transactions,loans:[],customCategories:[],accounts:[{id:"bank1",name:"Demo Bank",type:"bank",openingBalance:5000,isPrimary:true},{id:"wallet1",name:"PhonePe Wallet",type:"wallet",openingBalance:250},{id:"card1",name:"SBM Rupay Credit Card",type:"credit_card",openingBalance:1200,creditLimit:10000},{id:"card2",name:"Utkarsh Wish Credit Card",type:"credit_card",openingBalance:500,creditLimit:20000}],privacyMasked:false}));
+    localStorage.setItem('money_tracker_v1_data',JSON.stringify({transactions,loans:[],customCategories:[],accounts:[{id:"bank1",name:"Demo Bank",type:"bank",openingBalance:5000,isPrimary:true},{id:"bank-canara",name:"Canara Bank - 4184",type:"bank",openingBalance:0},{id:"wallet1",name:"PhonePe Wallet",type:"wallet",openingBalance:250},{id:"card1",name:"SBM Rupay Credit Card",type:"credit_card",openingBalance:1200,creditLimit:10000},{id:"card2",name:"Utkarsh Wish Credit Card",type:"credit_card",openingBalance:500,creditLimit:20000}],privacyMasked:false}));
   });
   await page.goto('http://money-tracker.test/');
   await page.getByRole('button',{name:'Total balance, tap to view credit card usage'}).waitFor();
@@ -135,6 +135,11 @@ try {
   await page.getByRole('button',{name:'Accounts',exact:true}).click();
   await page.getByRole('heading',{name:'Accounts',exact:true}).waitFor();
   const accountPage=page.locator('.premium-overlay').filter({has:page.getByRole('heading',{name:'Accounts',exact:true})});
+  const canara = accountPage.getByRole('button',{name:'View Canara Bank balance',exact:true});
+  await canara.waitFor();
+  if (await accountPage.getByText('Canara Bank - 4184',{exact:true}).count()) throw new Error('Bank suffix remains visible');
+  await canara.locator('img').waitFor();
+  await canara.locator('img').evaluate(img=>img.decode());
   await page.getByRole('button',{name:'View Demo Bank balance'}).click();
   await page.getByText('₹5,100.00',{exact:true}).waitFor();
   await page.getByRole('button',{name:'View transactions',exact:true}).click();
@@ -166,6 +171,45 @@ try {
   await page.setViewportSize({width:320,height:720});
   await page.getByRole('button',{name:'Total balance, tap to view credit card usage'}).waitFor();
   if (await page.evaluate(()=>document.documentElement.scrollWidth > innerWidth + 1)) throw new Error('Horizontal overflow on narrow phone');
+  if (errors.length) throw new Error(errors.join('\n'));
+
+  // Simulate Android native bridge credentials without asking for actual credentials.
+  await page.addInitScript(()=>{
+    window.androidBridge={};
+    window.__authCount=0;
+    window.Capacitor={
+      PluginHeaders:[
+        {name:'AppLock',methods:['getDeviceLockAvailability','authenticateDeviceLock','encryptFinanceData','decryptFinanceData','getSecureValue','setSecureValue','removeSecureValue'].map(name=>({name,rtype:'promise'}))},
+        {name:'StatusBar',methods:['setOverlaysWebView','setBackgroundColor','setStyle'].map(name=>({name,rtype:'promise'}))},
+        {name:'App',methods:['addListener','removeListener'].map(name=>({name,rtype:'callback'}))}
+      ],
+      nativePromise:async(plugin,method,options)=>{
+        if(method==='getDeviceLockAvailability')return {available:true};
+        if(method==='authenticateDeviceLock'){window.__authCount++;return new Promise(resolve=>{window.__resolveAuth=()=>resolve({ok:true});});}
+        if(method==='encryptFinanceData')return {ciphertext:options.plaintext};
+        if(method==='decryptFinanceData')return {plaintext:options.ciphertext};
+        if(method==='getSecureValue')return {value:''};
+        return {};
+      },
+      nativeCallback:()=>Promise.resolve('mock-listener')
+    };
+  });
+  await page.reload();
+  await page.getByRole('heading',{name:'Unlock Money Tracker'}).waitFor();
+  await page.waitForFunction(()=>window.__authCount===1&&typeof window.__resolveAuth==='function');
+  await page.evaluate(()=>window.__resolveAuth());
+  await page.getByRole('button',{name:'Total balance, tap to view credit card usage'}).waitFor();
+  await page.evaluate(()=>{
+    Object.defineProperty(document,'visibilityState',{configurable:true,value:'hidden'});
+    document.dispatchEvent(new Event('visibilitychange'));
+    Object.defineProperty(document,'visibilityState',{configurable:true,value:'visible'});
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+  await page.waitForTimeout(200);
+  if(await page.getByRole('heading',{name:'Unlock Money Tracker'}).count() || await page.evaluate(()=>window.__authCount)!==1) throw new Error('Resume unexpectedly locks app');
+  await page.reload();
+  await page.getByRole('heading',{name:'Unlock Money Tracker'}).waitFor();
+  await page.waitForFunction(()=>window.__authCount===1);
   if (errors.length) throw new Error(errors.join('\n'));
   console.log('Mobile UI smoke checks passed; synthetic-data screenshots created.');
 } finally { await browser.close(); }

@@ -69,14 +69,7 @@ export function AppLockGate({ children }: { children: ReactNode }) {
   const [unlocked,setUnlocked] = useState(!native);
   const unlock = useCallback(()=>setUnlocked(true),[]);
   useEffect(()=>{void configureNativeStatusBar();},[]);
-  useEffect(()=>{
-    if (!native) return;
-    const onVisibility = () => {
-      const pickerOpen = (window as Window & { __isSystemFilePickerOpen?: boolean }).__isSystemFilePickerOpen === true;
-      if (!pickerOpen && document.visibilityState==='hidden') setUnlocked(false);
-    };
-    document.addEventListener('visibilitychange',onVisibility);
-    return ()=>document.removeEventListener('visibilitychange',onVisibility);
-  },[native]);
+  // Unlock is intentionally in-memory only. Minimize/resume preserves the
+  // mounted session; a fresh WebView/process starts locked again.
   return unlocked ? <>{children}</> : <AppLockScreen onUnlock={unlock}/>;
 }
