@@ -168,9 +168,9 @@ export const AddLoanPage: React.FC<AddLoanPageProps> = ({ accounts, onSave, onBa
   };
 
   return (
-    <div className="premium-overlay fixed inset-0 z-40 bg-[#0b110e] flex flex-col safe-top safe-bottom">
+    <div className="premium-overlay fixed inset-0 z-[70] bg-[#0d151a] flex flex-col safe-top safe-bottom">
       {/* Header */}
-      <header className="shrink-0 h-14 px-4 border-b border-emerald-400/15 bg-[#0b110e]/95 backdrop-blur-md flex items-center justify-between gap-3">
+      <header className="shrink-0 h-14 px-4 border-b border-emerald-400/15 bg-[#0d151a]/95 backdrop-blur-md flex items-center justify-between gap-3">
         <button
           type="button"
           onClick={onBack}
@@ -198,7 +198,7 @@ export const AddLoanPage: React.FC<AddLoanPageProps> = ({ accounts, onSave, onBa
       >
         <div className="max-w-2xl mx-auto space-y-4">
           {/* Top Segmented Toggle */}
-          <div className="grid grid-cols-2 gap-1.5 p-1 rounded-2xl bg-[#111b16] border border-emerald-400/15">
+          <div className="grid grid-cols-2 gap-1.5 p-1 rounded-2xl bg-[#19262b] border border-emerald-400/15">
             <button
               type="button"
               onClick={() => {
@@ -258,7 +258,7 @@ export const AddLoanPage: React.FC<AddLoanPageProps> = ({ accounts, onSave, onBa
                   setError('');
                 }}
                 placeholder="e.g., HDFC Personal Loan, Navi, Bike EMI"
-                className="w-full min-h-[46px] px-3.5 rounded-xl bg-[#0b110e] border border-emerald-400/20 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-emerald-400"
+                className="w-full min-h-[46px] px-3.5 rounded-xl bg-[#0d151a] border border-emerald-400/20 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-emerald-400"
               />
             </div>
 
@@ -278,7 +278,7 @@ export const AddLoanPage: React.FC<AddLoanPageProps> = ({ accounts, onSave, onBa
                     setError('');
                   }}
                   placeholder="0.00"
-                  className="w-full min-h-[46px] px-3.5 rounded-xl bg-[#0b110e] border border-emerald-400/20 text-sm font-bold text-white tabular-nums placeholder:text-slate-600 focus:outline-none focus:border-emerald-400"
+                  className="w-full min-h-[46px] px-3.5 rounded-xl bg-[#0d151a] border border-emerald-400/20 text-sm font-bold text-white tabular-nums placeholder:text-slate-600 focus:outline-none focus:border-emerald-400"
                 />
               </div>
 
@@ -299,7 +299,7 @@ export const AddLoanPage: React.FC<AddLoanPageProps> = ({ accounts, onSave, onBa
                       setError('');
                     }}
                     placeholder="0.00"
-                    className="w-full min-h-[46px] px-3.5 rounded-xl bg-[#0b110e] border border-emerald-400/20 text-sm font-bold text-emerald-300 tabular-nums placeholder:text-slate-600 focus:outline-none focus:border-emerald-400"
+                    className="w-full min-h-[46px] px-3.5 rounded-xl bg-[#0d151a] border border-emerald-400/20 text-sm font-bold text-emerald-300 tabular-nums placeholder:text-slate-600 focus:outline-none focus:border-emerald-400"
                   />
                 </div>
               ) : null}
@@ -314,7 +314,7 @@ export const AddLoanPage: React.FC<AddLoanPageProps> = ({ accounts, onSave, onBa
                   <select
                     value={receivedMethod}
                     onChange={(e) => setReceivedMethod(e.target.value as ReceivedMethod | '')}
-                    className="w-full min-h-[46px] px-3.5 rounded-xl bg-[#0b110e] border border-emerald-400/20 text-sm text-white focus:outline-none focus:border-emerald-400"
+                    className="w-full min-h-[46px] px-3.5 rounded-xl bg-[#0d151a] border border-emerald-400/20 text-sm text-white focus:outline-none focus:border-emerald-400"
                   >
                     <option value="">Select received method</option>
                     {RECEIVED_METHODS.map((m) => (
@@ -333,7 +333,7 @@ export const AddLoanPage: React.FC<AddLoanPageProps> = ({ accounts, onSave, onBa
                     <select
                       value={creditedBank}
                       onChange={(e) => setCreditedBank(e.target.value)}
-                      className="w-full min-h-[46px] px-3.5 rounded-xl bg-[#0b110e] border border-emerald-400/20 text-sm text-white focus:outline-none focus:border-emerald-400"
+                      className="w-full min-h-[46px] px-3.5 rounded-xl bg-[#0d151a] border border-emerald-400/20 text-sm text-white focus:outline-none focus:border-emerald-400"
                     >
                       <option value="">Select Bank Account</option>
                       {bankAccounts.map((bank) => (
@@ -366,7 +366,7 @@ export const AddLoanPage: React.FC<AddLoanPageProps> = ({ accounts, onSave, onBa
                     setError('');
                   }}
                   placeholder="0.00"
-                  className="w-full min-h-[46px] px-3.5 rounded-xl bg-[#0b110e] border border-emerald-400/20 text-sm font-bold text-white tabular-nums placeholder:text-slate-600 focus:outline-none focus:border-emerald-400"
+                  className="w-full min-h-[46px] px-3.5 rounded-xl bg-[#0d151a] border border-emerald-400/20 text-sm font-bold text-white tabular-nums placeholder:text-slate-600 focus:outline-none focus:border-emerald-400"
                 />
               </div>
 
@@ -385,7 +385,7 @@ export const AddLoanPage: React.FC<AddLoanPageProps> = ({ accounts, onSave, onBa
                     setError('');
                   }}
                   placeholder="6"
-                  className="w-full min-h-[46px] px-3.5 rounded-xl bg-[#0b110e] border border-emerald-400/20 text-sm font-bold text-white tabular-nums placeholder:text-slate-600 focus:outline-none focus:border-emerald-400"
+                  className="w-full min-h-[46px] px-3.5 rounded-xl bg-[#0d151a] border border-emerald-400/20 text-sm font-bold text-white tabular-nums placeholder:text-slate-600 focus:outline-none focus:border-emerald-400"
                 />
               </div>
 
@@ -393,7 +393,7 @@ export const AddLoanPage: React.FC<AddLoanPageProps> = ({ accounts, onSave, onBa
                 <label className="block text-[11px] font-semibold tracking-wider text-slate-400 uppercase mb-1.5">
                   First / Next EMI Date
                 </label>
-                <div className="relative flex items-center justify-between min-h-[46px] px-3 rounded-xl bg-[#0b110e] border border-emerald-400/20">
+                <div className="relative flex items-center justify-between min-h-[46px] px-3 rounded-xl bg-[#0d151a] border border-emerald-400/20">
                   <div className="flex items-center gap-2 text-xs font-semibold text-white tabular-nums">
                     <Calendar className="w-4 h-4 text-emerald-400 shrink-0" />
                     <span>{formatDisplayDate(firstEmiDate)}</span>
@@ -419,7 +419,7 @@ export const AddLoanPage: React.FC<AddLoanPageProps> = ({ accounts, onSave, onBa
               </span>
             </div>
 
-            <div className="grid grid-cols-3 gap-2 rounded-2xl bg-[#0b110e] border border-emerald-400/15 p-3">
+            <div className="grid grid-cols-3 gap-2 rounded-2xl bg-[#0d151a] border border-emerald-400/15 p-3">
               <div>
                 <p className="text-[10px] font-semibold text-slate-400 uppercase">
                   Total repayment
@@ -457,7 +457,7 @@ export const AddLoanPage: React.FC<AddLoanPageProps> = ({ accounts, onSave, onBa
                   return (
                     <div
                       key={idx}
-                      className="rounded-2xl bg-[#0b110e] border border-white/[0.08] p-3"
+                      className="rounded-2xl bg-[#0d151a] border border-white/[0.08] p-3"
                     >
                       {!isEditing ? (
                         <div className="flex items-center justify-between gap-2">
@@ -497,7 +497,7 @@ export const AddLoanPage: React.FC<AddLoanPageProps> = ({ accounts, onSave, onBa
                             </span>
                           </div>
                           <div className="grid grid-cols-2 gap-2">
-                            <div className="relative flex items-center min-h-[40px] px-2.5 rounded-xl bg-[#111b16] border border-emerald-400/25">
+                            <div className="relative flex items-center min-h-[40px] px-2.5 rounded-xl bg-[#19262b] border border-emerald-400/25">
                               <span className="text-xs text-white tabular-nums">
                                 {formatDisplayDate(editDate)}
                               </span>
@@ -517,7 +517,7 @@ export const AddLoanPage: React.FC<AddLoanPageProps> = ({ accounts, onSave, onBa
                               value={editAmount}
                               onChange={(e) => setEditAmount(e.target.value)}
                               aria-label="Installment Amount"
-                              className="min-h-[40px] px-2.5 rounded-xl bg-[#111b16] border border-emerald-400/25 text-xs font-bold text-white tabular-nums focus:outline-none"
+                              className="min-h-[40px] px-2.5 rounded-xl bg-[#19262b] border border-emerald-400/25 text-xs font-bold text-white tabular-nums focus:outline-none"
                             />
                           </div>
                           <div className="flex justify-end gap-2">

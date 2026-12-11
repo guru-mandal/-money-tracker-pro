@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowDownLeft, ArrowUpRight, CreditCard, Wallet, Plus, TrendingUp, ChevronRight } from 'lucide-react';
+import { ArrowDownLeft, ArrowUpRight, CreditCard, Wallet, Plus, TrendingUp, ChevronRight, Landmark, Banknote, Layers3, CalendarClock, ShieldCheck } from 'lucide-react';
 import { CategoryItem, FinanceAccount, LoanRecord, Transaction } from '../types/finance';
 import { formatINR, formatMonthLabel, getCurrentMonthKey, shiftMonthKey } from '../utils/format';
 import { calculateMonthlyTotals } from '../utils/financeMath';
@@ -46,12 +46,16 @@ interface HomeViewProps {
   masked: boolean;
   onSelectTransaction: (tx: Transaction) => void;
   onOpenQuickAdd: () => void;
+  onOpenIncome: () => void;
+  onOpenExpense: () => void;
+  onOpenLoan: () => void;
+  onOpenAccounts: () => void;
   onViewAllHistory: () => void;
 }
 
 export const HomeView: React.FC<HomeViewProps> = ({
   totalBalance, currentMonthNet, transactions, categories, loans, accounts,
-  accountBalances, masked, onSelectTransaction, onOpenQuickAdd, onViewAllHistory,
+  accountBalances, masked, onSelectTransaction, onOpenQuickAdd, onViewAllHistory, onOpenIncome, onOpenExpense, onOpenLoan, onOpenAccounts,
 }) => {
   const creditCards = useMemo(() => accounts.filter((account) => account.type === 'credit_card'), [accounts]);
   const recentTransactions = useMemo(() => transactions.slice(0, 6), [transactions]);
@@ -71,54 +75,53 @@ export const HomeView: React.FC<HomeViewProps> = ({
   const overallUtilization = creditSummary.limit > 0 ? Math.max(0, (creditSummary.used / creditSummary.limit) * 100) : 0;
 
   return (
-    <div className="space-y-5 pb-2">
-      <section className="premium-overview">
-        <div className="flex items-center justify-between gap-3 mb-3 px-0.5">
-          <div><p className="premium-eyebrow">PERSONAL FINANCE</p><h2 className="text-2xl font-extrabold tracking-tight text-white">Overview</h2></div>
-          <span className="premium-date">{formatMonthLabel(getCurrentMonthKey())}</span>
-        </div>
-        <div className="hero-card premium-hero rounded-[28px] p-5 relative overflow-hidden">
-          <div className="hero-orbit" aria-hidden="true" />
-          <div className="relative">
-            <div className="flex items-center justify-between">
-              <p className="premium-eyebrow text-emerald-200">TOTAL BALANCE</p>
-              <span className="grid h-10 w-10 place-items-center rounded-2xl bg-emerald-400/10 border border-emerald-300/20 text-emerald-200"><Wallet size={19}/></span>
-            </div>
-            <p className="mt-2 break-words text-[clamp(1.8rem,7.6vw,2.9rem)] leading-tight font-extrabold tracking-[-.055em] text-white tabular-nums"><AnimatedBalance amount={totalBalance} masked={masked}/></p>
-            <p className="mt-1 text-xs text-emerald-100/65">Cash · Banks · Wallets</p>
-            <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-emerald-200/15 pt-4">
-              <div><p className="text-[10px] font-semibold uppercase tracking-wider text-emerald-100/60">This month · Net cashflow</p><p className={`mt-1 text-lg font-bold tabular-nums ${masked || currentMonthNet >= 0 ? 'text-emerald-200' : 'text-rose-300'}`}>{formatINR(currentMonthNet, masked, true)}</p></div>
-              <button className="premium-action" type="button" onClick={onOpenQuickAdd}><Plus size={17}/> Add entry</button>
-            </div>
-          </div>
+    <div className="lux-dashboard">
+      <section className="lux-intro">
+        <div><span className="lux-kicker"><span className="lux-status-dot"/> FINANCIAL OVERVIEW</span><h2>Your money.</h2><p>One place. Complete clarity.</p></div>
+        <button className="lux-month" type="button" onClick={onViewAllHistory}><CalendarClock size={14}/>{formatMonthLabel(getCurrentMonthKey())}<ChevronRight size={13}/></button>
+      </section>
+      <section className="lux-wallet-card" aria-label="Total liquid balance">
+        <div className="lux-wallet-art" aria-hidden="true"><svg viewBox="0 0 300 230" fill="none"><circle cx="220" cy="108" r="91" stroke="currentColor"/><circle cx="220" cy="108" r="69" stroke="currentColor"/><circle cx="220" cy="108" r="48" stroke="currentColor"/><path d="M93 230 300 22M120 230 300 49M147 230 300 76M174 230 300 103" stroke="currentColor"/></svg></div>
+        <div className="lux-wallet-top"><span><Wallet size={16}/> TOTAL BALANCE</span><Layers3 size={25}/></div>
+        <p className="lux-balance tabular-nums"><AnimatedBalance amount={totalBalance} masked={masked}/></p>
+        <p className="lux-wallet-note">Cash · Banks · Wallets</p>
+        <div className="lux-wallet-bottom">
+          <div><span>NET CASHFLOW THIS MONTH</span><strong>{formatINR(currentMonthNet, masked, true)}</strong></div>
+          <button type="button" onClick={onOpenAccounts} className="lux-card-action" aria-label="Manage accounts"><ChevronRight size={22}/></button>
         </div>
       </section>
-
-      <section className="glass-card rounded-[26px] p-4">
-        <div className="flex items-start justify-between gap-3"><div><p className="premium-eyebrow">YOUR CASHFLOW</p><h2 className="mt-1 text-lg font-bold">Monthly activity</h2></div><TrendingUp className="h-5 w-5 text-emerald-300"/></div>
-        <div className="mt-4 grid grid-cols-2 gap-2.5">
-          <div className="premium-stat"><ArrowDownLeft className="h-4 w-4 text-emerald-300"/><p className="text-xs text-slate-400">Money in</p><p className="break-words font-bold tabular-nums text-emerald-200">{formatINR(month.credit, masked)}</p></div>
-          <div className="premium-stat"><ArrowUpRight className="h-4 w-4 text-rose-300"/><p className="text-xs text-slate-400">Money out</p><p className="break-words font-bold tabular-nums text-rose-200">{formatINR(month.debit, masked)}</p></div>
+      <section className="lux-quick-actions" aria-label="Quick actions">
+        {([{label:'Income',Icon:ArrowDownLeft,action:onOpenIncome,tone:'income'},{label:'Expense',Icon:ArrowUpRight,action:onOpenExpense,tone:'expense'},{label:'Loan',Icon:Landmark,action:onOpenLoan,tone:'loan'},{label:'Accounts',Icon:Wallet,action:onOpenAccounts,tone:'accounts'}]).map(({label,Icon,action,tone})=><button key={label} type="button" onClick={action} className="lux-quick"><span className={`lux-quick-icon ${tone}`}><Icon size={23}/></span><span>{label}</span></button>)}
+      </section>
+      <section className="lux-panel">
+        <div className="lux-section-heading"><div><p className="lux-kicker">ACTIVITY ANALYTICS</p><h3>Cash flow</h3></div><button type="button" onClick={onViewAllHistory} className="lux-icon-button" aria-label="View transaction history"><TrendingUp size={20}/></button></div>
+        <div className="lux-flow-stats">
+          <div><span><i className="lux-legend-dot income"/> Money in</span><strong>{formatINR(month.credit, masked)}</strong></div>
+          <div><span><i className="lux-legend-dot expense"/> Money out</span><strong>{formatINR(month.debit, masked)}</strong></div>
         </div>
-        {masked ? <p className="mt-4 py-5 text-center text-xs text-slate-400">Cashflow chart hidden by privacy mode.</p> : <div className="mt-5 grid grid-cols-4 gap-2" aria-label="Monthly money in and money out">
-          {months.map(item => <button key={item.key} type="button" aria-pressed={item.key === month.key} aria-label={`${formatMonthLabel(item.key)}: money in ${formatINR(item.credit)}, money out ${formatINR(item.debit)}`} onClick={() => setSelectedMonth(item.key)} className={`premium-chart-column ${item.key === month.key ? 'selected' : ''}`}>
-            <div className="flex h-24 items-end justify-center gap-1.5"><span className="premium-bar bg-emerald-400" style={{height: `${item.credit / maxFlow * 100}%`}}/><span className="premium-bar bg-rose-400/80" style={{height: `${item.debit / maxFlow * 100}%`}}/></div>
-            <p className="mt-2 text-[11px] font-semibold">{formatMonthLabel(item.key).split(' ')[0]}</p>
-          </button>)}
+        {masked ? <p className="lux-hidden-chart">Cashflow chart hidden by privacy mode.</p> : <div className="lux-chart" aria-label="Monthly money in and money out">
+          {months.map(item => <button key={item.key} type="button" aria-pressed={item.key === month.key} aria-label={`${formatMonthLabel(item.key)}: money in ${formatINR(item.credit)}, money out ${formatINR(item.debit)}`} onClick={() => setSelectedMonth(item.key)} className={`lux-chart-month ${item.key === month.key ? 'selected' : ''}`}><div className="lux-chart-track"><span className="lux-chart-bar income" style={{height: `${item.credit / maxFlow * 100}%`}}/><span className="lux-chart-bar expense" style={{height: `${item.debit / maxFlow * 100}%`}}/></div><span>{formatMonthLabel(item.key).split(' ')[0]}</span></button>)}
         </div>}
-        <p className="mt-3 text-[10px] leading-relaxed text-slate-400">{formatMonthLabel(month.key)} · Includes loan receipts; excludes credit card repayments to avoid double counting.</p>
+        <p className="lux-chart-caption">{formatMonthLabel(month.key)} · Includes loan receipts; excludes credit card repayments.</p>
       </section>
 
-      <section className="glass-card overflow-hidden rounded-[26px] p-4">
-        <div className="rounded-2xl border border-emerald-300/15 bg-gradient-to-br from-[#16382d] via-[#12251f] to-[#101b25] p-3.5 shadow-[inset_0_1px_0_rgba(255,255,255,.06)]">
+      <section className="lux-panel">
+        <div className="lux-section-heading"><div><p className="lux-kicker">LIQUID ASSETS</p><h3>Where your money is</h3></div><button type="button" className="lux-text-action" onClick={onOpenAccounts}>Manage <ChevronRight size={15}/></button></div>
+        <div className="lux-assets">
+          {([{label:'Cash',Icon:Banknote,value:accountBalances.cashBalance},{label:'Banks',Icon:Landmark,value:Object.values(accountBalances.banks).reduce((a,b)=>a+b,0)},{label:'Wallets',Icon:Wallet,value:Object.values(accountBalances.wallets).reduce((a,b)=>a+b,0)}]).map(({label,Icon,value})=><div className="lux-asset-row" key={label}><span className="lux-asset-icon"><Icon size={19}/></span><span>{label}</span><strong>{formatINR(value,masked)}</strong></div>)}
+        </div>
+      </section>
+
+      <section className="lux-panel">
+        <div className="lux-credit-summary">
           <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2"><CreditCard className="h-4 w-4 text-emerald-200" /><h2 className="text-[11px] font-extrabold tracking-[.12em] text-emerald-100 uppercase">Credit Card Usage</h2></div>
+            <div className="flex items-center gap-2"><CreditCard className="h-4 w-4 text-emerald-200" /><h2 className="text-base font-bold text-white">Credit Card Usage</h2></div>
             <span className="rounded-full border border-white/10 bg-black/20 px-2 py-1 text-[9px] font-bold text-emerald-100">{creditCards.length} cards</span>
           </div>
           <div className="mt-3 grid grid-cols-3 gap-2">
-            <div className="min-w-0"><p className="text-[9px] font-semibold uppercase tracking-wide text-slate-400">Total Limit</p><p className="mt-1 truncate text-[13px] font-extrabold tabular-nums text-white">{formatINR(creditSummary.limit, masked)}</p></div>
-            <div className="min-w-0"><p className="text-[9px] font-semibold uppercase tracking-wide text-slate-400">Used Credit</p><p className="mt-1 truncate text-[13px] font-extrabold tabular-nums text-amber-200">{formatINR(creditSummary.used, masked)}</p></div>
-            <div className="min-w-0"><p className="text-[9px] font-semibold uppercase tracking-wide text-slate-400">Available</p><p className="mt-1 truncate text-[13px] font-extrabold tabular-nums text-emerald-300">{formatINR(availableCredit, masked)}</p></div>
+            <div className="min-w-0"><p className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">Total Limit</p><p className="mt-1 break-words text-sm font-extrabold tabular-nums text-white">{formatINR(creditSummary.limit, masked)}</p></div>
+            <div className="min-w-0"><p className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">Used Credit</p><p className="mt-1 break-words text-sm font-extrabold tabular-nums text-amber-200">{formatINR(creditSummary.used, masked)}</p></div>
+            <div className="min-w-0"><p className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">Available</p><p className="mt-1 break-words text-sm font-extrabold tabular-nums text-emerald-300">{formatINR(availableCredit, masked)}</p></div>
           </div>
           <div className="mt-3 flex items-center justify-between text-[10px] font-semibold text-slate-300"><span>Overall utilization</span><span className="tabular-nums">{masked ? '••%' : Math.round(overallUtilization) + '%'}</span></div>
           <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-black/30"><div className={`h-full rounded-full bg-gradient-to-r from-emerald-400 via-emerald-300 to-teal-400 ${masked ? "" : "transition-[width] duration-300"}`} style={{ width: (masked ? 0 : Math.min(100, overallUtilization)) + '%' }} /></div>
@@ -126,7 +129,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
         {creditCards.length === 0 ? (
           <div className="mt-2 rounded-2xl border border-dashed border-emerald-300/15 bg-black/10 px-3 py-4 text-center"><p className="text-xs text-slate-400">No credit cards configured</p><p className="mt-1 text-[10px] text-slate-500">Add a card from Account Setup to track its limit and usage.</p></div>
         ) : (
-          <div className="mt-2 grid grid-cols-2 gap-2.5">
+          <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             {creditCards.map((card) => {
               const used = accountBalances.creditCards[card.name] ?? card.openingBalance ?? 0;
               const limit = card.creditLimit ?? 0;
@@ -147,9 +150,9 @@ export const HomeView: React.FC<HomeViewProps> = ({
         )}
       </section>
 
-      <section className="space-y-3">
-        <div className="flex items-center justify-between gap-3 px-0.5">
-          <div><h2 className="text-[16px] font-extrabold tracking-tight text-white">Recent Transactions</h2><p className="mt-0.5 text-[10px] text-slate-500">Your latest activity</p></div>
+      <section className="lux-panel">
+        <div className="lux-section-heading">
+          <div><h2 className="text-xl font-bold tracking-tight text-white">Recent Transactions</h2><p className="mt-0.5 text-[10px] text-slate-500">Your latest activity</p></div>
           <button type="button" onClick={onViewAllHistory} className="inline-flex min-h-9 shrink-0 items-center gap-1 rounded-full px-2.5 text-[11px] font-bold text-[#4ade80] hover:bg-emerald-400/10">View All <ChevronRight size={15}/></button>
         </div>
         {recentTransactions.length === 0 ? (

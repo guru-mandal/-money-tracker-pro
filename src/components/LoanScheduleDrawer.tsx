@@ -60,9 +60,9 @@ export const LoanScheduleDrawer: React.FC<LoanScheduleDrawerProps> = ({
   const titlePrefix = loan.mode === 'new' ? 'Loan Received' : 'Existing Loan';
 
   return (
-    <div className="premium-overlay fixed inset-0 z-[1000] bg-[#0b110e] flex flex-col safe-top safe-bottom">
+    <div className="premium-overlay fixed inset-0 z-[1000] bg-[#0d151a] flex flex-col safe-top safe-bottom">
       {/* Glassmorphic Sticky Header */}
-      <header className="shrink-0 bg-[#111b16]/95 backdrop-blur-xl border-b border-emerald-400/20 px-4 pt-3 pb-4 shadow-lg">
+      <header className="shrink-0 bg-[#19262b]/95 backdrop-blur-xl border-b border-emerald-400/20 px-4 pt-3 pb-4 shadow-lg">
         <div className="max-w-2xl mx-auto">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
@@ -137,7 +137,7 @@ export const LoanScheduleDrawer: React.FC<LoanScheduleDrawerProps> = ({
                         <div className="w-2 h-2 rounded-full bg-amber-400" />
                       </div>
                     ) : (
-                      <div className="w-4 h-4 rounded-full bg-[#111b16] border-2 border-slate-600" />
+                      <div className="w-4 h-4 rounded-full bg-[#19262b] border-2 border-slate-600" />
                     )}
                   </div>
 
@@ -182,7 +182,7 @@ export const LoanScheduleDrawer: React.FC<LoanScheduleDrawerProps> = ({
                     {isEditing ? (
                       <div className="mt-3 pt-3 border-t border-white/[0.08] space-y-2.5">
                         <div className="grid grid-cols-2 gap-2">
-                          <div className="relative flex items-center min-h-[42px] px-3 rounded-xl bg-[#0b110e] border border-emerald-400/25">
+                          <div className="relative flex items-center min-h-[42px] px-3 rounded-xl bg-[#0d151a] border border-emerald-400/25">
                             <span className="text-xs text-white tabular-nums">
                               {formatDisplayDate(editDate)}
                             </span>
@@ -202,7 +202,7 @@ export const LoanScheduleDrawer: React.FC<LoanScheduleDrawerProps> = ({
                             value={editAmount}
                             onChange={(e) => setEditAmount(e.target.value)}
                             aria-label="Edit installment amount"
-                            className="min-h-[42px] px-3 rounded-xl bg-[#0b110e] border border-emerald-400/25 text-xs font-bold text-white tabular-nums focus:outline-none"
+                            className="min-h-[42px] px-3 rounded-xl bg-[#0d151a] border border-emerald-400/25 text-xs font-bold text-white tabular-nums focus:outline-none"
                           />
                         </div>
                         <div className="flex justify-end gap-2">

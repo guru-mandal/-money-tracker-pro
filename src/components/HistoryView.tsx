@@ -88,7 +88,7 @@ export const HistoryView: React.FC<HistoryViewProps> = ({ transactions, categori
 
   return <div className="space-y-3">
     <div className="flex items-center justify-between gap-2 pt-1">
-      <div className="min-w-0"><h2 className="text-2xl font-extrabold tracking-tight text-white">Transaction History</h2><p className="text-[10px] text-slate-500">Monthly activity &amp; cashflow</p></div>
+      <div className="min-w-0"><p className="lux-secondary-kicker">YOUR LEDGER</p><h2 className="lux-secondary-heading font-extrabold text-white">History</h2><p className="text-xs text-slate-400">Monthly activity &amp; cashflow</p></div>
       <div className="flex shrink-0 items-center gap-0.5 rounded-full border border-emerald-400/15 bg-[#111b16] p-1 shadow-[inset_0_1px_0_rgba(255,255,255,.04)]">
         <button type="button" aria-label="Previous month" onClick={() => changeMonth(-1)} className="grid h-8 w-8 place-items-center rounded-full text-slate-300 active:bg-white/10"><ChevronLeft className="h-4 w-4" /></button>
         <span className="min-w-[72px] text-center text-[11px] font-bold tabular-nums text-emerald-300">{formatMonthLabel(selectedMonth)}</span>
@@ -102,7 +102,7 @@ export const HistoryView: React.FC<HistoryViewProps> = ({ transactions, categori
       </button>)}
     </div>
 
-    <section className="grid grid-cols-2 sm:grid-cols-4 gap-3 rounded-3xl border border-emerald-400/15 bg-[radial-gradient(ellipse_at_top_right,rgba(74,222,128,.08),transparent_60%),#111b16] p-2.5 shadow-[inset_0_1px_0_rgba(255,255,255,.035)]">
+    <section className="lux-secondary-panel grid grid-cols-2 sm:grid-cols-4 gap-4">
       <div className="min-w-0"><p className="text-[10px] font-bold tracking-[.1em] text-slate-500">ENTRIES</p><p className="mt-1 truncate text-[13px] font-extrabold tabular-nums text-white">{filtered.length}</p></div>
       <div className="min-w-0"><p className="text-[10px] font-bold tracking-[.1em] text-slate-500">CREDIT</p><p className="mt-1 break-words text-base font-extrabold tabular-nums text-[#4ade80]">{formatINR(totals.credit, masked)}</p></div>
       <div className="min-w-0"><p className="text-[10px] font-bold tracking-[.1em] text-slate-500">DEBIT</p><p className="mt-1 break-words text-base font-extrabold tabular-nums text-[#f87171]">{formatINR(totals.debit, masked)}</p></div>
@@ -111,12 +111,12 @@ export const HistoryView: React.FC<HistoryViewProps> = ({ transactions, categori
 
     <div className="relative">
       <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
-      <input type="text" value={searchQuery} onChange={e => setSearchQuery(e.target.value)} placeholder="Search notes, category, bank, UPI app, amount..." className="min-h-10 w-full rounded-xl border border-white/[0.08] bg-[#111b16] py-2 pl-10 pr-10 text-[11px] text-white placeholder:text-slate-600 outline-none focus:border-emerald-400/40" />
+      <input type="text" value={searchQuery} onChange={e => setSearchQuery(e.target.value)} placeholder="Search notes, category, bank, UPI app, amount..." className="min-h-12 w-full rounded-2xl border border-white/[0.08] bg-[#172329] py-3 pl-10 pr-10 text-xs text-white placeholder:text-slate-600 outline-none focus:border-emerald-400/40" />
       {searchQuery ? <button type="button" aria-label="Clear search" onClick={() => setSearchQuery('')} className="absolute right-1.5 top-1/2 grid h-8 w-8 -translate-y-1/2 place-items-center text-slate-400"><X className="h-4 w-4" /></button> : null}
     </div>
 
     <div className="no-scrollbar flex gap-1.5 overflow-x-auto pb-0.5">
-      {([{ id: 'all', label: 'All' }, { id: 'income', label: 'Income' }, { id: 'expense', label: 'Expense' }, { id: 'loans', label: 'Loans' }] as const).map(item => <button key={item.id} type="button" onClick={() => setTypeFilter(item.id)} className={`min-h-8 shrink-0 rounded-full border px-3.5 text-[10px] font-bold ${typeFilter === item.id ? 'border-emerald-300/50 bg-emerald-400 text-[#07110b]' : 'border-white/10 bg-[#111b16] text-slate-300'}`}>{item.label}</button>)}
+      {([{ id: 'all', label: 'All' }, { id: 'income', label: 'Income' }, { id: 'expense', label: 'Expense' }, { id: 'loans', label: 'Loans' }] as const).map(item => <button key={item.id} type="button" onClick={() => setTypeFilter(item.id)} className={`min-h-10 shrink-0 rounded-full border px-4 text-xs font-bold ${typeFilter === item.id ? 'border-emerald-300/50 bg-emerald-400 text-[#07110b]' : 'border-white/10 bg-[#111b16] text-slate-300'}`}>{item.label}</button>)}
     </div>
 
     {filtered.length === 0 ? <section className="rounded-2xl border border-white/[0.08] bg-[#111b16] px-5 py-9 text-center shadow-[inset_0_1px_0_rgba(255,255,255,.035)]">

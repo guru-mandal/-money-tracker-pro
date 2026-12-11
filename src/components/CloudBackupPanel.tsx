@@ -214,11 +214,11 @@ export const CloudBackupPanel: React.FC<BackupPanelProps> = ({ onExportJson, onI
         <p className="text-xs leading-relaxed text-slate-400">Create an unlisted Secret Gist for your complete Money Tracker snapshot. Your token stays on this device and is encrypted on Android.</p>
         <label className="block space-y-1.5">
           <span className="text-xs font-medium text-slate-300">GitHub Personal Access Token (gist scope)</span>
-          <input type="password" autoComplete="off" value={token} onChange={(e) => setToken(e.target.value)} placeholder="ghp_••••••••••••••••" className="w-full rounded-xl border border-emerald-400/20 bg-[#0b110e] px-3 py-3 text-sm text-white outline-none focus:border-emerald-400/60" />
+          <input type="password" autoComplete="off" value={token} onChange={(e) => setToken(e.target.value)} placeholder="ghp_••••••••••••••••" className="w-full rounded-xl border border-emerald-400/20 bg-[#0d151a] px-3 py-3 text-sm text-white outline-none focus:border-emerald-400/60" />
         </label>
         <label className="block space-y-1.5">
           <span className="text-xs font-medium text-slate-300">Secret Gist ID</span>
-          <input value={gistId} onChange={(e) => setGistId(e.target.value)} placeholder="Auto-created on first backup" className="w-full rounded-xl border border-emerald-400/20 bg-[#0b110e] px-3 py-3 text-sm text-white outline-none focus:border-emerald-400/60" />
+          <input value={gistId} onChange={(e) => setGistId(e.target.value)} placeholder="Auto-created on first backup" className="w-full rounded-xl border border-emerald-400/20 bg-[#0d151a] px-3 py-3 text-sm text-white outline-none focus:border-emerald-400/60" />
         </label>
         <div className="grid grid-cols-2 gap-2">
           <button type="button" disabled={busy || !token.trim()} onClick={() => void backupToCloud()} className="min-h-[46px] rounded-xl bg-emerald-400 px-2 text-xs font-bold text-[#0b110e] disabled:opacity-40">Backup Now to Cloud</button>

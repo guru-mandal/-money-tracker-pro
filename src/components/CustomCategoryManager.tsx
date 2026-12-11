@@ -48,7 +48,7 @@ export const CustomCategoryManager: React.FC<Props> = ({ categories, onUpdate, o
       {categories.length === 0 ? (
         <p className="rounded-xl bg-white/[0.04] p-3 text-xs text-slate-400">No custom categories yet.</p>
       ) : categories.map((category) => (
-        <div key={category.id} className="flex flex-wrap items-center gap-2 rounded-xl border border-white/[0.07] bg-[#0b110e] p-2.5">
+        <div key={category.id} className="flex flex-wrap items-center gap-2 rounded-xl border border-white/[0.07] bg-[#0d151a] p-2.5">
           <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full" style={{ color: category.color, backgroundColor: category.color + '20' }}>
             {renderCategoryIcon(category.icon, 'w-4 h-4')}
           </span>
@@ -75,20 +75,20 @@ export const CustomCategoryManager: React.FC<Props> = ({ categories, onUpdate, o
       ))}
       {editing ? (
         <div className="premium-backdrop fixed inset-0 z-[70] flex items-end justify-center bg-black/75 p-0 sm:items-center sm:p-4">
-          <form onSubmit={save} className="w-full max-w-md space-y-4 rounded-t-3xl border border-emerald-400/20 bg-[#111b16] p-5 safe-bottom sm:rounded-3xl">
+          <form onSubmit={save} className="w-full max-w-md space-y-4 rounded-t-3xl border border-emerald-400/20 bg-[#19262b] p-5 safe-bottom sm:rounded-3xl">
             <div className="flex items-center justify-between">
               <h4 className="text-sm font-bold text-white">Edit Custom Category</h4>
               <button type="button" onClick={() => setEditing(null)} aria-label="Close" className="min-h-10 min-w-10 rounded-full bg-white/[0.07] text-slate-300"><X className="mx-auto" size={17}/></button>
             </div>
             <label className="block space-y-1.5 text-xs text-slate-300">
               Category name
-              <input value={name} maxLength={28} onChange={(event) => { setName(event.target.value); setError(''); }} className="min-h-11 w-full rounded-xl border border-emerald-400/20 bg-[#0b110e] px-3 text-sm text-white outline-none" />
+              <input value={name} maxLength={28} onChange={(event) => { setName(event.target.value); setError(''); }} className="min-h-11 w-full rounded-xl border border-emerald-400/20 bg-[#0d151a] px-3 text-sm text-white outline-none" />
             </label>
             <div>
               <p className="mb-2 text-xs text-slate-300">Choose icon</p>
               <div className="grid grid-cols-6 gap-2">
                 {CUSTOM_ICON_CHOICES.map((choice, index) => (
-                  <button key={choice.name} type="button" onClick={() => setIconIndex(index)} aria-label={choice.name} className={`flex h-10 items-center justify-center rounded-lg border ${iconIndex === index ? 'border-emerald-400 bg-emerald-400/15' : 'border-white/10 bg-[#0b110e]'}`} style={{ color: choice.color }}>
+                  <button key={choice.name} type="button" onClick={() => setIconIndex(index)} aria-label={choice.name} className={`flex h-10 items-center justify-center rounded-lg border ${iconIndex === index ? 'border-emerald-400 bg-emerald-400/15' : 'border-white/10 bg-[#0d151a]'}`} style={{ color: choice.color }}>
                     {renderCategoryIcon(choice.name, 'w-4 h-4')}
                   </button>
                 ))}

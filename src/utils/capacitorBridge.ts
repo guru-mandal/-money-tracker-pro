@@ -8,7 +8,7 @@ export async function configureNativeStatusBar(): Promise<void> {
   if (!Capacitor.isNativePlatform()) return;
   try {
     await StatusBar.setOverlaysWebView({ overlay: false });
-    await StatusBar.setBackgroundColor({ color: '#0b110e' });
+    await StatusBar.setBackgroundColor({ color: '#090e11' });
     await StatusBar.setStyle({ style: Style.Light });
   } catch {
     // Ignore on platforms where StatusBar API is unavailable

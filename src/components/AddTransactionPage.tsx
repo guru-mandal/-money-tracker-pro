@@ -225,9 +225,9 @@ export const AddTransactionPage: React.FC<AddTransactionPageProps> = ({
   }
 
   return (
-    <div className="premium-overlay fixed inset-0 z-[9999] bg-[#0b110e] flex flex-col safe-top safe-bottom">
+    <div className="premium-overlay fixed inset-0 z-[9999] bg-[#0d151a] flex flex-col safe-top safe-bottom">
       {/* Header */}
-      <header className="shrink-0 h-14 px-4 border-b border-emerald-400/15 bg-[#0b110e]/95 backdrop-blur-md flex items-center justify-between gap-3">
+      <header className="shrink-0 h-14 px-4 border-b border-emerald-400/15 bg-[#0d151a]/95 backdrop-blur-md flex items-center justify-between gap-3">
         <button
           type="button"
           onClick={onBack}
@@ -258,7 +258,7 @@ export const AddTransactionPage: React.FC<AddTransactionPageProps> = ({
       >
         <div className="max-w-xl mx-auto space-y-4">
           {!isEmiPayment ? (
-            <div className="grid grid-cols-2 gap-1.5 p-1 rounded-2xl bg-[#111b16] border border-emerald-400/15">
+            <div className="grid grid-cols-2 gap-1.5 p-1 rounded-2xl bg-[#19262b] border border-emerald-400/15">
               <button
                 type="button"
                 onClick={() => handleTypeSwitch('expense')}
@@ -365,7 +365,7 @@ export const AddTransactionPage: React.FC<AddTransactionPageProps> = ({
             <label className="block text-[11px] font-semibold tracking-wider text-slate-400 uppercase mb-1.5">
               Date
             </label>
-            <div className="relative flex items-center justify-between min-h-[44px] px-3 rounded-xl bg-[#0b110e] border border-emerald-400/15">
+            <div className="relative flex items-center justify-between min-h-[44px] px-3 rounded-xl bg-[#0d151a] border border-emerald-400/15">
               <div className="flex items-center gap-2.5 text-sm font-semibold text-white tabular-nums">
                 <Calendar className="w-4 h-4 text-emerald-400" />
                 <span>{formatDisplayDate(date)}</span>
@@ -392,7 +392,7 @@ export const AddTransactionPage: React.FC<AddTransactionPageProps> = ({
                   <select
                     value={creditCardName}
                     onChange={(e) => setCreditCardName(e.target.value)}
-                    className="w-full min-h-[46px] px-3.5 rounded-xl bg-[#0b110e] border border-emerald-400/20 text-sm text-white focus:outline-none focus:border-emerald-400"
+                    className="w-full min-h-[46px] px-3.5 rounded-xl bg-[#0d151a] border border-emerald-400/20 text-sm text-white focus:outline-none focus:border-emerald-400"
                   >
                     <option value="">Select Credit Card</option>
                     {creditCards.map((card) => <option key={card} value={card}>{card}</option>)}
@@ -410,7 +410,7 @@ export const AddTransactionPage: React.FC<AddTransactionPageProps> = ({
                     setExpenseMethod(val);
                     setError('');
                   }}
-                  className="w-full min-h-[46px] px-3.5 rounded-xl bg-[#0b110e] border border-emerald-400/20 text-sm text-white focus:outline-none focus:border-emerald-400"
+                  className="w-full min-h-[46px] px-3.5 rounded-xl bg-[#0d151a] border border-emerald-400/20 text-sm text-white focus:outline-none focus:border-emerald-400"
                 >
                   <option value="">Select payment method</option>
                   {EXPENSE_PAYMENT_METHODS.filter((method) => !isCreditCardBill || method !== 'Credit Card').map((method) => (
@@ -431,7 +431,7 @@ export const AddTransactionPage: React.FC<AddTransactionPageProps> = ({
                     <select
                       value={upiApp}
                       onChange={(e) => setUpiApp(e.target.value)}
-                      className="w-full min-h-[46px] px-3.5 rounded-xl bg-[#0b110e] border border-emerald-400/20 text-sm text-white focus:outline-none focus:border-emerald-400"
+                      className="w-full min-h-[46px] px-3.5 rounded-xl bg-[#0d151a] border border-emerald-400/20 text-sm text-white focus:outline-none focus:border-emerald-400"
                     >
                       <option value="">Select UPI App</option>
                       {UPI_APPS.map((app) => (
@@ -448,7 +448,7 @@ export const AddTransactionPage: React.FC<AddTransactionPageProps> = ({
                     <select
                       value={expenseBank}
                       onChange={(e) => setExpenseBank(e.target.value)}
-                      className="w-full min-h-[46px] px-3.5 rounded-xl bg-[#0b110e] border border-emerald-400/20 text-sm text-white focus:outline-none focus:border-emerald-400"
+                      className="w-full min-h-[46px] px-3.5 rounded-xl bg-[#0d151a] border border-emerald-400/20 text-sm text-white focus:outline-none focus:border-emerald-400"
                     >
                       <option value="">Select Bank Account</option>
                       {bankAccounts.map((bank) => (
@@ -470,7 +470,7 @@ export const AddTransactionPage: React.FC<AddTransactionPageProps> = ({
                   <select
                     value={walletName}
                     onChange={(e) => setWalletName(e.target.value)}
-                    className="w-full min-h-[46px] px-3.5 rounded-xl bg-[#0b110e] border border-emerald-400/20 text-sm text-white focus:outline-none focus:border-emerald-400"
+                    className="w-full min-h-[46px] px-3.5 rounded-xl bg-[#0d151a] border border-emerald-400/20 text-sm text-white focus:outline-none focus:border-emerald-400"
                   >
                     <option value="">Select Wallet</option>
                     {walletOptions.map((w) => (
@@ -492,7 +492,7 @@ export const AddTransactionPage: React.FC<AddTransactionPageProps> = ({
                     <select
                       value={creditCardName}
                       onChange={(e) => setCreditCardName(e.target.value)}
-                      className="w-full min-h-[46px] px-3.5 rounded-xl bg-[#0b110e] border border-emerald-400/20 text-sm text-white focus:outline-none focus:border-emerald-400"
+                      className="w-full min-h-[46px] px-3.5 rounded-xl bg-[#0d151a] border border-emerald-400/20 text-sm text-white focus:outline-none focus:border-emerald-400"
                     >
                       <option value="">Select Credit Card</option>
                       {creditCards.map((card) => (
@@ -509,7 +509,7 @@ export const AddTransactionPage: React.FC<AddTransactionPageProps> = ({
                     <select
                       value={upiApp}
                       onChange={(e) => setUpiApp(e.target.value)}
-                      className="w-full min-h-[46px] px-3.5 rounded-xl bg-[#0b110e] border border-emerald-400/20 text-sm text-white focus:outline-none focus:border-emerald-400"
+                      className="w-full min-h-[46px] px-3.5 rounded-xl bg-[#0d151a] border border-emerald-400/20 text-sm text-white focus:outline-none focus:border-emerald-400"
                     >
                       <option value="">Select UPI App (Optional)</option>
                       {UPI_APPS.map((app) => (
@@ -534,7 +534,7 @@ export const AddTransactionPage: React.FC<AddTransactionPageProps> = ({
                     const val = e.target.value as ReceivedMethod | '';
                     setIncomeMethod(val);
                   }}
-                  className="w-full min-h-[46px] px-3.5 rounded-xl bg-[#0b110e] border border-emerald-400/20 text-sm text-white focus:outline-none focus:border-emerald-400"
+                  className="w-full min-h-[46px] px-3.5 rounded-xl bg-[#0d151a] border border-emerald-400/20 text-sm text-white focus:outline-none focus:border-emerald-400"
                 >
                   <option value="">Select received method</option>
                   {RECEIVED_METHODS.map((method) => (
@@ -555,7 +555,7 @@ export const AddTransactionPage: React.FC<AddTransactionPageProps> = ({
                   <select
                     value={incomeBank}
                     onChange={(e) => setIncomeBank(e.target.value)}
-                    className="w-full min-h-[46px] px-3.5 rounded-xl bg-[#0b110e] border border-emerald-400/20 text-sm text-white focus:outline-none focus:border-emerald-400"
+                    className="w-full min-h-[46px] px-3.5 rounded-xl bg-[#0d151a] border border-emerald-400/20 text-sm text-white focus:outline-none focus:border-emerald-400"
                   >
                     <option value="">Select Bank Account</option>
                     {bankAccounts.map((bank) => (
@@ -579,7 +579,7 @@ export const AddTransactionPage: React.FC<AddTransactionPageProps> = ({
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               placeholder="Optional description or merchant name..."
-              className="w-full rounded-xl bg-[#0b110e] border border-emerald-400/15 p-3 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-emerald-400 resize-none"
+              className="w-full rounded-xl bg-[#0d151a] border border-emerald-400/15 p-3 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-emerald-400 resize-none"
             />
           </div>
 

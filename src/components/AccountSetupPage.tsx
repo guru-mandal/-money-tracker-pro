@@ -127,9 +127,9 @@ export const AccountSetupPage: React.FC<Props> = ({ accounts, balances, masked =
     { id: 'credit_card', label: `Credit Cards (${counts.credit_card})` },
   ];
 
-  return <div className="premium-overlay fixed inset-0 z-[70] overflow-y-auto bg-[#0b110e] text-slate-100 safe-bottom">
-    <header className="sticky top-0 z-20 flex items-center gap-3 border-b border-white/[0.07] bg-[#0b110e]/95 px-4 pb-3 pt-[calc(env(safe-area-inset-top,0px)+10px)] backdrop-blur-xl">
-      <button type="button" onClick={onBack} aria-label="Back" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/10 bg-[#111b16]"><ArrowLeft className="h-5 w-5" /></button>
+  return <div className="premium-overlay fixed inset-0 z-[70] overflow-y-auto bg-[#0d151a] text-slate-100 safe-bottom">
+    <header className="sticky top-0 z-20 flex items-center gap-3 border-b border-white/[0.07] bg-[#0d151a]/95 px-4 pb-3 pt-[calc(env(safe-area-inset-top,0px)+10px)] backdrop-blur-xl">
+      <button type="button" onClick={onBack} aria-label="Back" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/10 bg-[#19262b]"><ArrowLeft className="h-5 w-5" /></button>
       <div className="min-w-0 flex-1"><h1 className="text-[15px] font-bold text-white">Account Setup</h1><p className="text-[10px] text-slate-400">Set opening balances &amp; card limits</p></div>
       <button type="button" onClick={saveAll} className="min-h-9 shrink-0 rounded-full bg-[#4ade80] px-4 text-xs font-extrabold text-[#07110b] shadow-[0_0_20px_rgba(74,222,128,.16)]">Save All</button>
     </header>
@@ -142,13 +142,13 @@ export const AccountSetupPage: React.FC<Props> = ({ accounts, balances, masked =
         </div>
         <div className="mt-3 flex items-center justify-between border-t border-white/[0.07] pt-3">
           <span className="flex items-center gap-2 text-xs font-semibold text-slate-300"><Wallet className="h-4 w-4 text-emerald-300" /> Cash in hand</span>
-          <span className="rounded-lg border border-white/10 bg-[#0b110e]/80 px-3 py-2 text-right text-xs font-bold tabular-nums text-white">{formatINR(balances.cashBalance, masked)}</span>
+          <span className="rounded-lg border border-white/10 bg-[#0d151a]/80 px-3 py-2 text-right text-xs font-bold tabular-nums text-white">{formatINR(balances.cashBalance, masked)}</span>
         </div>
         <p className="mt-1 text-[9px] text-slate-500">Cash is calculated from your existing cash transactions.</p>
       </section>
 
       <div className="no-scrollbar flex gap-2 overflow-x-auto pb-1">
-        {filters.map(item => <button key={item.id} type="button" onClick={() => setFilter(item.id)} className={`min-h-9 shrink-0 rounded-full border px-3.5 text-[11px] font-bold transition-colors ${filter === item.id ? 'border-emerald-300/50 bg-emerald-400 text-[#07110b]' : 'border-white/10 bg-[#111b16] text-slate-300'}`}>{item.label}</button>)}
+        {filters.map(item => <button key={item.id} type="button" onClick={() => setFilter(item.id)} className={`min-h-9 shrink-0 rounded-full border px-3.5 text-[11px] font-bold transition-colors ${filter === item.id ? 'border-emerald-300/50 bg-emerald-400 text-[#07110b]' : 'border-white/10 bg-[#19262b] text-slate-300'}`}>{item.label}</button>)}
       </div>
 
       <section className="space-y-2">
@@ -162,7 +162,7 @@ export const AccountSetupPage: React.FC<Props> = ({ accounts, balances, masked =
           const utilization = limit > 0 ? Math.min(100, Math.max(0, used / limit * 100)) : 0;
           const tint = utilization > 80 ? '#f87171' : utilization >= 50 ? '#fbbf24' : '#4ade80';
           const dirty = Number(value.current) !== current || (isCard && Number(value.limit) !== Number(account.creditLimit ?? 0));
-          return <article key={account.id} className={`rounded-2xl border bg-[#111b16] p-3 shadow-[inset_0_1px_0_rgba(255,255,255,.035)] ${current > 0 ? 'border-emerald-400/30 shadow-[0_0_18px_rgba(74,222,128,.045)]' : 'border-white/[0.08]'}`}>
+          return <article key={account.id} className={`rounded-2xl border bg-[#19262b] p-3 shadow-[inset_0_1px_0_rgba(255,255,255,.035)] ${current > 0 ? 'border-emerald-400/30 shadow-[0_0_18px_rgba(74,222,128,.045)]' : 'border-white/[0.08]'}`}>
             {isCard ? <>
               <div className="flex items-center gap-2.5">
                 <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-emerald-400/20 bg-emerald-400/10 text-[10px] font-extrabold text-emerald-300">{monogram(account.name)}</span>
@@ -170,28 +170,28 @@ export const AccountSetupPage: React.FC<Props> = ({ accounts, balances, masked =
                 <span className="shrink-0 rounded-full border border-emerald-400/20 bg-emerald-400/10 px-2 py-1 text-[9px] font-bold text-emerald-300">Available {formatINR(available, masked)}</span>
               </div>
               <div className="mt-3 grid grid-cols-[1fr_1fr_36px] items-end gap-2">
-                <label className="min-w-0 text-[9px] font-semibold text-slate-500">Already Used (₹)<input type="number" min="0" step="0.01" inputMode="decimal" value={value.current} onChange={e => setValues(prev => ({ ...prev, [account.id]: { ...value, current: e.target.value } }))} className="mt-1 h-9 w-full min-w-0 rounded-lg border border-white/10 bg-[#0b110e] px-2 text-right text-xs font-bold tabular-nums text-white outline-none focus:border-emerald-400/50" /></label>
-                <label className="min-w-0 text-[9px] font-semibold text-slate-500">Sanctioned Limit (₹)<input type="number" min="0" step="0.01" inputMode="decimal" value={value.limit} onChange={e => setValues(prev => ({ ...prev, [account.id]: { ...value, limit: e.target.value } }))} className="mt-1 h-9 w-full min-w-0 rounded-lg border border-white/10 bg-[#0b110e] px-2 text-right text-xs font-bold tabular-nums text-white outline-none focus:border-emerald-400/50" /></label>
+                <label className="min-w-0 text-[9px] font-semibold text-slate-500">Already Used (₹)<input type="number" min="0" step="0.01" inputMode="decimal" value={value.current} onChange={e => setValues(prev => ({ ...prev, [account.id]: { ...value, current: e.target.value } }))} className="mt-1 h-9 w-full min-w-0 rounded-lg border border-white/10 bg-[#0d151a] px-2 text-right text-xs font-bold tabular-nums text-white outline-none focus:border-emerald-400/50" /></label>
+                <label className="min-w-0 text-[9px] font-semibold text-slate-500">Sanctioned Limit (₹)<input type="number" min="0" step="0.01" inputMode="decimal" value={value.limit} onChange={e => setValues(prev => ({ ...prev, [account.id]: { ...value, limit: e.target.value } }))} className="mt-1 h-9 w-full min-w-0 rounded-lg border border-white/10 bg-[#0d151a] px-2 text-right text-xs font-bold tabular-nums text-white outline-none focus:border-emerald-400/50" /></label>
                 <button type="button" onClick={() => save(account)} aria-label={`Save ${account.name}`} className={`grid h-9 w-9 place-items-center rounded-lg border ${dirty ? 'border-emerald-300 bg-[#4ade80] text-[#07110b]' : 'border-white/10 bg-white/[0.04] text-slate-500'}`}><Check className="h-4 w-4" /></button>
               </div>
               <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/[0.07]"><div className="h-full rounded-full transition-all" style={{ width: `${utilization}%`, backgroundColor: tint }} /></div>
             </> : <div className="flex items-center gap-2.5">
               <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-emerald-400/20 bg-emerald-400/10 text-[10px] font-extrabold text-emerald-300">{monogram(account.name)}</span>
               <div className="min-w-0 flex-1"><p className="truncate text-xs font-bold text-white">{account.name}</p><p className="truncate text-[10px] text-slate-500">Current: {formatINR(current, masked)}</p></div>
-              <input aria-label={`${account.name} current balance`} type="number" min="0" step="0.01" inputMode="decimal" value={value.current} onChange={e => setValues(prev => ({ ...prev, [account.id]: { ...value, current: e.target.value } }))} className="h-9 w-24 shrink-0 rounded-lg border border-white/10 bg-[#0b110e] px-2 text-right text-xs font-bold tabular-nums text-white outline-none focus:border-emerald-400/50" />
+              <input aria-label={`${account.name} current balance`} type="number" min="0" step="0.01" inputMode="decimal" value={value.current} onChange={e => setValues(prev => ({ ...prev, [account.id]: { ...value, current: e.target.value } }))} className="h-9 w-24 shrink-0 rounded-lg border border-white/10 bg-[#0d151a] px-2 text-right text-xs font-bold tabular-nums text-white outline-none focus:border-emerald-400/50" />
               <button type="button" onClick={() => save(account)} aria-label={`Save ${account.name}`} className={`grid h-9 w-9 shrink-0 place-items-center rounded-lg border ${dirty ? 'border-emerald-300 bg-[#4ade80] text-[#07110b]' : 'border-white/10 bg-white/[0.04] text-slate-500'}`}><Check className="h-4 w-4" /></button>
             </div>}
           </article>;
         })}
       </section>
 
-      <section className="space-y-2 rounded-2xl border border-dashed border-emerald-400/25 bg-[#111b16] p-3.5">
+      <section className="space-y-2 rounded-2xl border border-dashed border-emerald-400/25 bg-[#19262b] p-3.5">
         <h2 className="flex items-center gap-2 text-xs font-bold text-white"><Plus className="h-4 w-4 text-emerald-300" /> Add account</h2>
         <div className="grid grid-cols-[1fr_1fr] gap-2">
-          <input value={newName} onChange={e => setNewName(e.target.value)} placeholder="Account name" className="h-10 min-w-0 rounded-lg border border-white/10 bg-[#0b110e] px-3 text-xs text-white" />
-          <select value={newType} onChange={e => setNewType(e.target.value as FinanceAccountType)} className="h-10 min-w-0 rounded-lg border border-white/10 bg-[#0b110e] px-2 text-xs text-white"><option value="bank">Bank</option><option value="wallet">Wallet</option><option value="credit_card">Credit Card</option></select>
-          <input type="number" min="0" step="0.01" inputMode="decimal" value={newCurrent} onChange={e => setNewCurrent(e.target.value)} placeholder="Current balance / used ₹" className="h-10 min-w-0 rounded-lg border border-white/10 bg-[#0b110e] px-3 text-xs tabular-nums text-white" />
-          {newType === 'credit_card' ? <input type="number" min="0" step="0.01" inputMode="decimal" value={newLimit} onChange={e => setNewLimit(e.target.value)} placeholder="Sanctioned limit ₹" className="h-10 min-w-0 rounded-lg border border-white/10 bg-[#0b110e] px-3 text-xs tabular-nums text-white" /> : <span />}
+          <input value={newName} onChange={e => setNewName(e.target.value)} placeholder="Account name" className="h-10 min-w-0 rounded-lg border border-white/10 bg-[#0d151a] px-3 text-xs text-white" />
+          <select value={newType} onChange={e => setNewType(e.target.value as FinanceAccountType)} className="h-10 min-w-0 rounded-lg border border-white/10 bg-[#0d151a] px-2 text-xs text-white"><option value="bank">Bank</option><option value="wallet">Wallet</option><option value="credit_card">Credit Card</option></select>
+          <input type="number" min="0" step="0.01" inputMode="decimal" value={newCurrent} onChange={e => setNewCurrent(e.target.value)} placeholder="Current balance / used ₹" className="h-10 min-w-0 rounded-lg border border-white/10 bg-[#0d151a] px-3 text-xs tabular-nums text-white" />
+          {newType === 'credit_card' ? <input type="number" min="0" step="0.01" inputMode="decimal" value={newLimit} onChange={e => setNewLimit(e.target.value)} placeholder="Sanctioned limit ₹" className="h-10 min-w-0 rounded-lg border border-white/10 bg-[#0d151a] px-3 text-xs tabular-nums text-white" /> : <span />}
         </div>
         <button type="button" onClick={add} className="min-h-10 w-full rounded-xl border border-emerald-400/25 bg-emerald-400/10 text-xs font-bold text-emerald-300">Add account</button>
       </section>

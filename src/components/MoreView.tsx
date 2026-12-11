@@ -137,7 +137,7 @@ export const MoreView: React.FC<MoreViewProps> = (props) => {
 
   return <div className="space-y-5 pb-2">
     <div className="flex items-end justify-between">
-      <div><p className="text-[10px] font-bold uppercase tracking-[.22em] text-emerald-300/80">Control centre</p><h2 className="mt-1 text-2xl font-extrabold tracking-tight text-white">More</h2></div>
+      <div><p className="text-[10px] font-bold uppercase tracking-[.22em] text-emerald-300/80">YOUR CONTROL CENTRE</p><h2 className="mt-1 lux-secondary-heading font-extrabold text-white">More</h2></div>
       <span className="text-[10px] text-slate-500">{transactionCount} transactions · {loanCount} loans</span>
     </div>
 
@@ -157,7 +157,7 @@ export const MoreView: React.FC<MoreViewProps> = (props) => {
     </section>
 
     <section className="space-y-3">
-      <div className="flex items-center justify-between"><h3 className="text-sm font-bold text-white">Your accounts</h3><button type="button" onClick={openAdd} className="text-[11px] font-semibold text-emerald-300">+ New</button></div>
+      <div className="flex items-center justify-between"><h3 className="text-lg font-bold text-white">Your accounts</h3><button type="button" onClick={openAdd} className="text-[11px] font-semibold text-emerald-300">+ New</button></div>
       <div className="no-scrollbar -mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
         {([
           ['all', 'All', counts.all], ['bank', 'Banks', counts.bank], ['wallet', 'Wallets', counts.wallet], ['credit_card', 'Cards', counts.credit_card],
@@ -167,7 +167,7 @@ export const MoreView: React.FC<MoreViewProps> = (props) => {
     </section>
 
     <section className="space-y-2.5">
-      <div><h3 className="text-sm font-bold text-white">Security & Cloud Backup</h3><p className="mt-0.5 text-[10px] text-slate-500">Protect and move your finance data</p></div>
+      <div><h3 className="text-lg font-bold text-white">Security & Cloud Backup</h3><p className="mt-0.5 text-[10px] text-slate-500">Protect and move your finance data</p></div>
       <div className="overflow-hidden rounded-2xl border border-white/[.07] bg-[#111b16]/90 divide-y divide-white/[.06]">
         <button type="button" onClick={() => setSheet('security')} className="flex min-h-[68px] w-full items-center gap-3 px-3.5 py-3 text-left">
           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-400/10 text-emerald-300"><LockKeyhole className="h-5 w-5"/></span>

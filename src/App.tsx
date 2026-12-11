@@ -287,11 +287,11 @@ function FinanceApp() {
   }
 
   return (
-    <div className="premium-shell min-h-screen text-slate-100 flex flex-col safe-top">
+    <div className="lux-shell min-h-screen text-slate-100 flex flex-col safe-top">
       {/* Slim Top Header */}
-      <header className="premium-header sticky top-0 z-30 h-16 px-4 backdrop-blur-lg">
+      <header className="lux-header sticky top-0 z-30 h-[72px] px-5 backdrop-blur-lg">
         <div className="max-w-5xl mx-auto h-full flex items-center justify-between gap-4">
-          <div className="flex items-center gap-2.5"><span className="premium-brand-icon"><Wallet size={20}/></span><div><h1 className="text-base font-extrabold tracking-tight text-white">Money Tracker</h1><p className="text-[10px] font-medium tracking-wide text-emerald-200/60">YOUR MONEY, IN FOCUS</p></div></div>
+          <div className="lux-brand"><span className="lux-brand-icon"><Wallet size={23}/></span><div><h1>Money<span>Tracker</span></h1><p>PERSONAL WEALTH</p></div></div>
 
           <div className="flex items-center gap-1.5 shrink-0">
             <button
@@ -326,7 +326,7 @@ function FinanceApp() {
       </header>
 
       {/* Main Scrollable Content */}
-      <main key={activeTab} className="premium-page flex-1 w-full max-w-5xl mx-auto px-4 pt-5 pb-28">
+      <main key={activeTab} className="lux-page flex-1 w-full max-w-3xl mx-auto px-4 pt-4 pb-36">
         {activeTab === 'home' ? (
           <HomeView
             totalBalance={store.totalBalance}
@@ -340,6 +340,10 @@ function FinanceApp() {
             onSelectTransaction={(tx) => setSelectedTx(tx)}
             onOpenQuickAdd={() => setQuickAddOpen(true)}
             onViewAllHistory={() => setActiveTab('history')}
+            onOpenIncome={handleOpenIncome}
+            onOpenExpense={handleOpenExpense}
+            onOpenLoan={handleOpenLoan}
+            onOpenAccounts={() => setAccountSetupOpen(true)}
           />
         ) : null}
 
@@ -404,96 +408,10 @@ function FinanceApp() {
         onChooseLoan={handleOpenLoan}
       />
 
-      {/* Pinned 5-Item Bottom Navigation Bar */}
-      <nav
-        aria-label="Primary navigation"
-        className="premium-nav fixed bottom-0 left-0 right-0 z-40 backdrop-blur-xl safe-bottom"
-      >
-        <div className="max-w-lg mx-auto h-[72px] px-3 grid grid-cols-5 items-center">
-          {/* 1. Home */}
-          <button
-            type="button"
-            aria-current={activeTab === 'home' ? 'page' : undefined}
-            onClick={() => {
-              tapFeedback();
-              setQuickAddOpen(false);
-              setActiveTab('home');
-            }}
-            className={`min-h-[48px] flex flex-col items-center justify-center gap-0.5 rounded-xl transition-colors ${
-              activeTab === 'home' ? 'premium-nav-active text-emerald-300' : 'text-slate-400 hover:text-slate-200'
-            }`}
-          >
-            <Home className="w-5 h-5" />
-            <span className="text-[10px] font-semibold tracking-tight">Home</span>
-          </button>
-
-          {/* 2. EMI */}
-          <button
-            type="button"
-            aria-current={activeTab === 'emi' ? 'page' : undefined}
-            onClick={() => {
-              tapFeedback();
-              setQuickAddOpen(false);
-              setActiveTab('emi');
-            }}
-            className={`min-h-[48px] flex flex-col items-center justify-center gap-0.5 rounded-xl transition-colors ${
-              activeTab === 'emi' ? 'premium-nav-active text-emerald-300' : 'text-slate-400 hover:text-slate-200'
-            }`}
-          >
-            <CalendarClock className="w-5 h-5" />
-            <span className="text-[10px] font-semibold tracking-tight">EMI</span>
-          </button>
-
-          {/* 3. Center Elevated "+" Action Button */}
-          <div className="flex items-center justify-center">
-            <button
-              type="button"
-              aria-label={quickAddOpen ? 'Close quick add' : 'Quick add transaction or loan'}
-              onClick={() => { tapFeedback(); setQuickAddOpen((prev) => !prev); }}
-              className={`premium-add -mt-5 w-14 h-14 rounded-[21px] flex items-center justify-center shadow-lg transition-all duration-200 active:scale-95 border ${
-                quickAddOpen
-                  ? 'bg-rose-500 text-white border-rose-300/40 rotate-45 shadow-rose-950/60'
-                  : 'bg-emerald-400 text-[#0b110e] border-emerald-200/40 rotate-0 shadow-emerald-950/70'
-              }`}
-            >
-              <Plus className="w-6 h-6 stroke-[2.5]" />
-            </button>
-          </div>
-
-          {/* 4. History */}
-          <button
-            type="button"
-            aria-current={activeTab === 'history' ? 'page' : undefined}
-            onClick={() => {
-              tapFeedback();
-              setQuickAddOpen(false);
-              setActiveTab('history');
-            }}
-            className={`min-h-[48px] flex flex-col items-center justify-center gap-0.5 rounded-xl transition-colors ${
-              activeTab === 'history' ? 'premium-nav-active text-emerald-300' : 'text-slate-400 hover:text-slate-200'
-            }`}
-          >
-            <History className="w-5 h-5" />
-            <span className="text-[10px] font-semibold tracking-tight">History</span>
-          </button>
-
-          {/* 5. More */}
-          <button
-            type="button"
-            aria-current={activeTab === 'more' ? 'page' : undefined}
-            onClick={() => {
-              tapFeedback();
-              setQuickAddOpen(false);
-              setActiveTab('more');
-            }}
-            className={`min-h-[48px] flex flex-col items-center justify-center gap-0.5 rounded-xl transition-colors ${
-              activeTab === 'more' ? 'premium-nav-active text-emerald-300' : 'text-slate-400 hover:text-slate-200'
-            }`}
-          >
-            <LayoutGrid className="w-5 h-5" />
-            <span className="text-[10px] font-semibold tracking-tight">More</span>
-          </button>
-        </div>
+      <nav aria-label="Primary navigation" className="lux-dock">
+        {([{tab:'home',label:'Home',Icon:Home},{tab:'emi',label:'EMI',Icon:CalendarClock},{tab:'add',label:'Add',Icon:Plus},{tab:'history',label:'History',Icon:History},{tab:'more',label:'More',Icon:LayoutGrid}] as const).map(({tab,label,Icon}) => tab === 'add' ?
+          <button key={tab} type="button" className={`lux-dock-add ${quickAddOpen ? 'open' : ''}`} aria-label={quickAddOpen ? 'Close quick add' : 'Quick add transaction or loan'} onClick={()=>{tapFeedback();setQuickAddOpen(v=>!v)}}><Icon size={27}/></button> :
+          <button key={tab} type="button" className={`lux-dock-tab ${activeTab === tab ? 'active' : ''}`} aria-current={activeTab === tab ? 'page' : undefined} onClick={()=>{tapFeedback();setQuickAddOpen(false);setActiveTab(tab)}}><span><Icon size={21}/></span><small>{label}</small></button>)}
       </nav>
 
       <input ref={backupFileRef} type="file" accept=".json,application/json,*/*" onChange={handleBackupFileChange} className="fixed -left-[9999px] top-0 h-px w-px opacity-0" aria-hidden="true" tabIndex={-1} />

@@ -50,9 +50,9 @@ export const ReasonPickerPage: React.FC<ReasonPickerPageProps> = ({
   };
 
   return (
-    <div className="premium-overlay fixed inset-0 z-50 bg-[#0b110e] flex flex-col safe-top safe-bottom">
+    <div className="premium-overlay fixed inset-0 z-50 bg-[#0d151a] flex flex-col safe-top safe-bottom">
       {/* Header */}
-      <header className="shrink-0 h-14 px-4 border-b border-emerald-400/15 bg-[#0b110e]/95 backdrop-blur-md flex items-center justify-between">
+      <header className="shrink-0 h-14 px-4 border-b border-emerald-400/15 bg-[#0d151a]/95 backdrop-blur-md flex items-center justify-between">
         <button
           type="button"
           onClick={onBack}
@@ -83,7 +83,7 @@ export const ReasonPickerPage: React.FC<ReasonPickerPageProps> = ({
                   className={`flex flex-col items-center p-2.5 rounded-2xl border transition-all active:scale-95 ${
                     active
                       ? 'bg-emerald-400/15 border-emerald-400/60 shadow-sm'
-                      : 'bg-[#111b16] border-emerald-400/10 hover:border-emerald-400/30'
+                      : 'bg-[#19262b] border-emerald-400/10 hover:border-emerald-400/30'
                   }`}
                 >
                   <div
@@ -134,7 +134,7 @@ export const ReasonPickerPage: React.FC<ReasonPickerPageProps> = ({
           <form
             onSubmit={handleCreateCategory}
             onClick={(e) => e.stopPropagation()}
-            className="w-full sm:max-w-md bg-[#111b16] border-t sm:border border-emerald-400/20 rounded-t-3xl sm:rounded-3xl p-5 safe-bottom space-y-4"
+            className="w-full sm:max-w-md bg-[#19262b] border-t sm:border border-emerald-400/20 rounded-t-3xl sm:rounded-3xl p-5 safe-bottom space-y-4"
           >
             <div className="flex items-center justify-between">
               <h2 className="text-base font-bold text-white">
@@ -164,7 +164,7 @@ export const ReasonPickerPage: React.FC<ReasonPickerPageProps> = ({
                 placeholder="e.g., Pet Care, Gym, Dividend"
                 maxLength={28}
                 autoFocus
-                className="w-full min-h-[46px] px-3.5 rounded-xl bg-[#0b110e] border border-emerald-400/20 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-emerald-400"
+                className="w-full min-h-[46px] px-3.5 rounded-xl bg-[#0d151a] border border-emerald-400/20 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-emerald-400"
               />
               {error ? <p className="text-xs text-rose-400 mt-1">{error}</p> : null}
             </div>
@@ -184,7 +184,7 @@ export const ReasonPickerPage: React.FC<ReasonPickerPageProps> = ({
                       className={`h-11 rounded-xl flex items-center justify-center border transition-colors ${
                         selected
                           ? 'bg-emerald-400/20 border-emerald-400'
-                          : 'bg-[#0b110e] border-white/10'
+                          : 'bg-[#0d151a] border-white/10'
                       }`}
                       style={{ color: choice.color }}
                     >

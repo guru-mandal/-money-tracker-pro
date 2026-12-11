@@ -65,7 +65,7 @@ export const TransactionBreakdownDrawer: React.FC<TransactionBreakdownDrawerProp
   return (
     <div className="premium-backdrop fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/70 backdrop-blur-sm">
       <div
-        className="w-full sm:max-w-md bg-[#111b16] border-t sm:border border-emerald-400/20 rounded-t-3xl sm:rounded-3xl p-5 safe-bottom shadow-2xl max-h-[90vh] overflow-y-auto"
+        className="w-full sm:max-w-md bg-[#19262b] border-t sm:border border-emerald-400/20 rounded-t-3xl sm:rounded-3xl p-5 safe-bottom shadow-2xl max-h-[90vh] overflow-y-auto"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="w-10 h-1 rounded-full bg-white/15 mx-auto mb-4 sm:hidden" />
@@ -117,7 +117,7 @@ export const TransactionBreakdownDrawer: React.FC<TransactionBreakdownDrawerProp
           </button>
         </div>
 
-        <div className="rounded-2xl bg-[#0b110e] border border-emerald-400/15 p-4 text-center mb-4">
+        <div className="rounded-2xl bg-[#0d151a] border border-emerald-400/15 p-4 text-center mb-4">
           <p className="text-xs text-slate-400 mb-1">Amount</p>
           <p
             className={`text-3xl font-bold tabular-nums ${

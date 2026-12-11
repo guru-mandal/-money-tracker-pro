@@ -278,3 +278,89 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline:2px so
 @media (prefers-reduced-motion:reduce) {
   *, *::before, *::after { animation-duration:.01ms !important; transition-duration:.01ms !important; scroll-behavior:auto !important; }
 }
+
+/* Emerald Glass — distinct, mobile-first design system. */
+:root { --lux-bg:#090e11; --lux-surface:#141d23; --lux-line:rgba(204,239,225,.10); --lux-mint:#acf8cd; --lux-muted:#a1b1b6; }
+html,body { background:var(--lux-bg); }
+.lux-shell { background:radial-gradient(ellipse at 25% -15%,#243b33 0,transparent 390px), #090e11; min-height:100dvh; }
+.lux-header { background:rgba(9,14,17,.90); border-bottom:1px solid var(--lux-line); }
+.lux-brand { display:flex; align-items:center; gap:11px; min-width:0; }
+.lux-brand-icon { display:grid; place-items:center; height:44px; width:44px; border-radius:16px; color:#11271d; background:linear-gradient(140deg,#e2ffdf,#74e6b3); box-shadow:0 5px 16px rgba(98,229,171,.20); }
+.lux-brand h1 { font-weight:800; letter-spacing:-.045em; font-size:19px; line-height:1.1; white-space:nowrap; }
+.lux-brand h1 span{color:#a4f6ca}.lux-brand p{font-size:9px;letter-spacing:.17em;color:#91a8a3;margin-top:4px;font-weight:650}
+.lux-page { animation:lux-page-in .38s cubic-bezier(.2,.75,.25,1); }
+.lux-dashboard { display:flex; flex-direction:column; gap:20px; }
+.lux-intro { display:flex; justify-content:space-between; gap:8px; align-items:center; padding:3px 2px 0; }
+.lux-kicker { font-size:10px; font-weight:700; letter-spacing:.15em; color:#849e97; }
+.lux-status-dot { display:inline-block; width:7px; height:7px; background:#a8f9c7; border-radius:50%; margin-right:4px; box-shadow:0 0 13px #73f2b3; }
+.lux-intro h2 { font-size:clamp(27px,7.2vw,36px); font-weight:800; line-height:1.12; letter-spacing:-.065em; margin-top:7px; }
+.lux-intro p { color:#a0b0b4; font-size:12px; margin-top:5px; }
+.lux-month { display:flex; gap:5px; align-items:center; border:1px solid var(--lux-line); background:#172127; padding:10px; border-radius:14px; color:#c3d3ce; font-size:11px; white-space:nowrap; }
+.lux-wallet-card { isolation:isolate; position:relative; overflow:hidden; border-radius:29px; padding:22px; color:#132e26; background:linear-gradient(132deg,#e2ffdf 0%,#a2eac8 44%,#65bda8 100%); box-shadow:0 22px 42px -24px rgba(111,240,178,.55), inset 0 1px 1px #fff8; border:1px solid #d3fce6; animation:lux-wallet-in .65s cubic-bezier(.15,.8,.2,1); }
+.lux-wallet-art { position:absolute; z-index:-1; color:#1c785b45; width:300px; height:230px; right:-80px; top:-18px; pointer-events:none; }
+.lux-wallet-art svg { width:100%;height:100%; }
+.lux-wallet-top { display:flex;justify-content:space-between;align-items:center;gap:8px; }
+.lux-wallet-top span { display:inline-flex;align-items:center;gap:7px;font-weight:800;letter-spacing:.12em;font-size:11px; }
+.lux-balance { font-size:clamp(27px,8.3vw,43px);font-weight:850;letter-spacing:-.06em;line-height:1.08;margin-top:19px;overflow-wrap:anywhere; }
+.lux-wallet-note { font-size:12px;opacity:.75;margin-top:7px;font-weight:600; }
+.lux-wallet-bottom { margin-top:23px; padding-top:15px; display:flex;justify-content:space-between;align-items:center;gap:10px;border-top:1px solid #204f3b30; }
+.lux-wallet-bottom span { display:block;font-weight:750;font-size:9px;letter-spacing:.1em;opacity:.75; }
+.lux-wallet-bottom strong { display:block;font-size:19px;font-weight:850;line-height:1.25;overflow-wrap:anywhere; }
+.lux-card-action { flex-shrink:0;width:42px;height:42px;display:grid;place-items:center;border-radius:15px;background:#14392b;color:#d7ffea;transition:transform .18s; }
+.lux-quick-actions { display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px; }
+.lux-quick { display:flex;align-items:center;flex-direction:column;gap:8px;font-size:12px;font-weight:650;color:#c9d5d3;padding:3px 0;min-width:0; }
+.lux-quick-icon { display:grid;place-items:center;height:57px;width:57px;border-radius:21px;background:#1b2d30;border:1px solid #97d7c62a;box-shadow:inset 0 1px 1px #ffffff0d;transition:transform .18s; }
+.lux-quick-icon.income {color:#a8f9ce;background:#19372c}.lux-quick-icon.expense{color:#f8b2ae;background:#39272b}.lux-quick-icon.loan{color:#c5baf8;background:#2c2940}.lux-quick-icon.accounts{color:#c6e9f3;background:#23343b}
+.lux-quick:active .lux-quick-icon,.lux-card-action:active{transform:scale(.9)}
+.lux-panel { background:linear-gradient(155deg,#1b282c,#141c22 65%);border:1px solid var(--lux-line);border-radius:26px;padding:18px;box-shadow:0 12px 30px -25px #000,inset 0 1px 0 #ffffff09;min-width:0; }
+.lux-section-heading { display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px; }
+.lux-section-heading h3 { font-size:21px;letter-spacing:-.04em;line-height:1.2;font-weight:780;margin-top:5px; }
+.lux-icon-button { display:grid;place-items:center;width:40px;height:40px;border-radius:15px;background:#24373a;color:#b1f5d0;border:1px solid #aaf0ca21;flex-shrink:0; }
+.lux-flow-stats { display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-bottom:18px; }
+.lux-flow-stats>div {padding:12px;border-radius:16px;background:#0c141899;border:1px solid #ffffff08;min-width:0;}
+.lux-flow-stats span {display:flex;align-items:center;gap:6px;color:#b6c6c8;font-size:11px;margin-bottom:7px}
+.lux-flow-stats strong {font-size:clamp(12px,4vw,18px);font-weight:800;overflow-wrap:anywhere;display:block;letter-spacing:-.025em;}
+.lux-legend-dot { width:8px;height:8px;border-radius:50%;flex-shrink:0; }.lux-legend-dot.income{background:#a7f7cc}.lux-legend-dot.expense{background:#e99d9a}
+.lux-chart { display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;background:repeating-linear-gradient(to bottom,transparent 0,transparent 31px,#ffffff09 32px,#ffffff09 33px); }
+.lux-chart-month {display:flex;flex-direction:column;gap:7px;padding:8px 5px;border:1px solid transparent;border-radius:13px;color:#91a8a8;font-size:11px;font-weight:700;min-width:0;}
+.lux-chart-month.selected {background:#a7f7cc0d;border-color:#a7f7cc2a;color:#c7f9de;}
+.lux-chart-track {width:100%;display:flex;justify-content:center;align-items:flex-end;gap:5px;height:105px;}
+.lux-chart-bar {display:block;width:34%;max-width:21px;border-radius:5px 5px 2px 2px;transform-origin:bottom;animation:premium-grow .75s cubic-bezier(.2,.8,.2,1) both;}
+.lux-chart-bar.income{background:linear-gradient(#c4ffdb,#63c6a1)}.lux-chart-bar.expense{background:linear-gradient(#ffc8c1,#d48488)}
+.lux-chart-caption,.lux-hidden-chart {color:#a0b0b4;font-size:10px;line-height:1.5;margin-top:12px}.lux-hidden-chart{padding:24px 0;text-align:center;font-size:12px}
+.lux-text-action {display:flex;align-items:center;gap:3px;color:#a7f7cc;font-size:12px;font-weight:700;flex-shrink:0;}
+.lux-assets {display:flex;flex-direction:column;gap:1px;}
+.lux-asset-row {display:grid;grid-template-columns:40px minmax(0,1fr) minmax(0,1.5fr);align-items:center;gap:10px;border-top:1px solid var(--lux-line);padding:11px 0;color:#cbd7d5;font-size:13px;}
+.lux-asset-row strong{text-align:right;overflow-wrap:anywhere;color:#f0f7f4;font-weight:750;}.lux-asset-icon{height:36px;width:36px;border-radius:13px;display:grid;place-items:center;background:#28413c;color:#b1e8d1}
+.lux-credit-summary {border:1px solid var(--lux-line);background:linear-gradient(130deg,#303b43,#1b242b);border-radius:19px;padding:15px;}
+.lux-dock {position:fixed;z-index:45;bottom:calc(env(safe-area-inset-bottom,0px) + 11px);left:50%;transform:translateX(-50%);width:calc(100% - 24px);max-width:500px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:center;gap:4px;padding:8px;background:rgba(27,38,43,.96);border:1px solid #b5e6d22a;border-radius:26px;box-shadow:0 15px 45px #0009,inset 0 1px 0 #ffffff0e;backdrop-filter:blur(20px);}
+.lux-dock-tab {min-width:0;height:53px;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:3px;color:#9cabad;font-weight:650;transition:background .22s,color .22s;border-radius:18px;}
+.lux-dock-tab span{display:grid;place-items:center;width:39px;height:28px;border-radius:12px;}.lux-dock-tab.active{color:#c6f9d9;background:#a7f7cc14;}.lux-dock-tab.active span{color:#102b20;background:#a7f7cc;animation:lux-pop .32s cubic-bezier(.2,.8,.2,1)}
+.lux-dock-tab small{font-size:10px;}.lux-dock-add{justify-self:center;display:grid;place-items:center;height:54px;width:54px;border-radius:19px;color:#122b20;background:linear-gradient(135deg,#d8ffdf,#83e7b2);box-shadow:0 6px 18px #8bf2be25;transition:transform .25s,background .25s;}
+.lux-dock-add.open{transform:rotate(45deg);background:#f2a4a4;}.lux-dock-add:active{transform:scale(.9)}
+/* Cohesive surfaces and larger touch-friendly type across secondary screens. */
+.glass-card { background:linear-gradient(145deg,#1a282d,#141d22);border-color:var(--lux-line);box-shadow:0 12px 30px -24px #000,inset 0 1px 0 #ffffff08; }
+.hero-card { background:radial-gradient(ellipse at 100% 0%,#395b4d55,transparent 75%),linear-gradient(140deg,#263e37,#18282a);border-color:#b0efce2a; }
+.premium-overlay { background:#0d151a; }
+.premium-overlay header {background:#121e23e8;border-bottom:1px solid var(--lux-line);min-height:64px;}
+.premium-overlay header h1{font-size:17px;letter-spacing:-.025em;}
+.premium-overlay input:not([type=checkbox]):not([type=radio]),.premium-overlay select,.premium-overlay textarea {border-color:#c1ead31b;border-radius:14px;}
+.premium-transaction{background:#142126;border:1px solid #c9ecda10;min-height:62px;}
+.premium-transaction:active{transform:scale(.98);}
+.premium-backdrop > :first-child {background:linear-gradient(145deg,#202e33,#131f25);border-color:#c4f1d526;border-radius:30px 30px 0 0;box-shadow:0 -15px 55px #0008;}
+.lux-secondary-heading{font-size:30px!important;line-height:1.15;letter-spacing:-.055em;}
+.lux-secondary-kicker{font-size:10px;font-weight:750;letter-spacing:.13em;color:#91b0a7;}
+.lux-secondary-panel {background:linear-gradient(135deg,#253b35,#19262b);border:1px solid #bbe9ce24;border-radius:24px;padding:16px;}
+@keyframes lux-page-in{from{opacity:0}to{opacity:1}}
+@keyframes lux-wallet-in{from{opacity:0;transform:scale(.97) translateY(8px)}to{opacity:1;transform:scale(1) translateY(0)}}
+@keyframes lux-pop{0%{transform:scale(.83)}70%{transform:scale(1.12)}100%{transform:scale(1)}}
+@media(max-width:350px){.lux-brand h1{font-size:16px}.lux-brand-icon{width:36px;height:36px}.lux-month{font-size:10px;padding:7px}.lux-wallet-card{padding:17px}.lux-panel{padding:14px}.lux-quick-icon{width:49px;height:49px}.lux-dock-add{height:45px;width:45px}}
+/* Match the encrypted PIN screens to the new glass system. */
+.app-lock-screen{background:radial-gradient(ellipse at 50% 0%,#273f37,#0a1216 58%);color:#f3f7f5}
+.app-lock-brand{font-size:19px;letter-spacing:-.05em}
+.app-lock-emblem{border-radius:26px;background:linear-gradient(145deg,#d6ffdc,#79d9b5);color:#153b2c;border-color:#d4fce7;box-shadow:0 12px 30px #73e7b02a}
+.app-lock-content h1{font-size:32px;letter-spacing:-.055em}
+.app-key{border-radius:24px;background:linear-gradient(150deg,#23333a,#17232a);border-color:#d4f5e016;color:#ecf3f0}
+.app-biometric-key{background:#234b3c;color:#b8f6d4}
+.app-unlock-button{background:linear-gradient(135deg,#d4ffde,#86e8b3);color:#143329;border-radius:17px}
+.app-setup-panel input,.app-recovery-input,.app-recovery-card,.app-recovery-sheet{background:#19262b;border-color:#d4f5e01c}

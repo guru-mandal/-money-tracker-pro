@@ -73,7 +73,7 @@ export const EmiManagerView: React.FC<EmiManagerViewProps> = ({
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between gap-2">
-        <h2 className="text-2xl font-extrabold tracking-tight text-white">EMI Manager</h2>
+        <div><p className="lux-secondary-kicker">REPAYMENT PLANNER</p><h2 className="lux-secondary-heading font-extrabold text-white">EMI Manager</h2></div>
         <button
           type="button"
           onClick={onAddLoan}
@@ -87,7 +87,7 @@ export const EmiManagerView: React.FC<EmiManagerViewProps> = ({
       {/* Top 2 Summary Boxes (2-Column Grid) */}
       <div className="grid grid-cols-2 gap-3">
         {/* Box 1: ACTIVE LOANS */}
-        <div className="glass-card rounded-3xl p-3.5 sm:p-4 flex flex-col justify-between">
+        <div className="lux-secondary-panel flex flex-col justify-between">
           <div>
             <p className="text-[10px] sm:text-[11px] font-semibold tracking-wider text-slate-400 uppercase">
               ACTIVE LOANS
@@ -98,14 +98,14 @@ export const EmiManagerView: React.FC<EmiManagerViewProps> = ({
           </div>
           <div className="mt-3 pt-2.5 border-t border-white/[0.06]">
             <p className="text-[10px] text-slate-400">Remaining Unpaid</p>
-            <p className="text-base sm:text-lg font-bold text-white tabular-nums mt-0.5 truncate">
+            <p className="text-lg font-bold text-white tabular-nums mt-1 break-words">
               {formatINR(totalRemainingBalance, masked)}
             </p>
           </div>
         </div>
 
         {/* Box 2: THIS MONTH EMI */}
-        <div className="glass-card rounded-3xl p-3.5 sm:p-4 flex flex-col justify-between">
+        <div className="lux-secondary-panel flex flex-col justify-between">
           <div>
             <p className="text-[10px] sm:text-[11px] font-semibold tracking-wider text-slate-400 uppercase">
               THIS MONTH EMI
@@ -134,7 +134,7 @@ export const EmiManagerView: React.FC<EmiManagerViewProps> = ({
           </div>
 
           <div className="mt-2.5 pt-2 border-t border-white/[0.06]">
-            <p className="text-base sm:text-lg font-bold text-amber-300 tabular-nums truncate">
+            <p className="text-lg font-bold text-amber-300 tabular-nums break-words">
               {formatINR(monthEmiTotal, masked)}
             </p>
             <p className="text-[11px] text-slate-400 tabular-nums mt-0.5">

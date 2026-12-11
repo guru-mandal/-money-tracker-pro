@@ -24,14 +24,12 @@ export const QuickAddSheet: React.FC<QuickAddSheetProps> = ({
       onClick={onClose}
     >
       <div
-        className="w-full max-w-lg bg-[#111b16]/95 backdrop-blur-xl border-t sm:border border-emerald-400/20 rounded-t-3xl sm:rounded-3xl sm:mb-24 p-5 pb-24 sm:pb-5 shadow-2xl space-y-3"
+        className="w-full max-w-lg bg-[#111b16]/95 backdrop-blur-xl border-t sm:border border-emerald-400/20 rounded-t-3xl sm:rounded-3xl sm:mb-24 p-5 pb-32 sm:pb-5 shadow-2xl space-y-3"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="w-10 h-1 rounded-full bg-white/15 mx-auto mb-2 sm:hidden" />
 
-        <p className="text-xs font-semibold tracking-wider text-slate-400 uppercase px-1">
-          Quick Record
-        </p>
+        <div className="px-1"><p className="lux-secondary-kicker">QUICK RECORD</p><h2 className="text-2xl font-extrabold tracking-tight mt-1">Make a move</h2><p className="text-sm text-slate-400 mt-1">Choose what you want to record.</p></div>
 
         {/* 1. Add Expense */}
         <button
