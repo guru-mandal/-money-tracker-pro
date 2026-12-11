@@ -51,13 +51,13 @@ try {
   await closeDetails();
   await page.getByRole('button',{name:'Show card 3'}).click();
   await page.getByRole('button',{name:'View SBM Rupay Credit Card transaction history'}).click();
-  await dialog.getByText('Food',{exact:true}).waitFor();
-  if(await dialog.getByText('Shopping',{exact:true}).count()) throw new Error('Wrong card in SBM history');
+  await dialog.getByText('SBM only purchase',{exact:true}).waitFor();
+  if(await dialog.getByText('Utkarsh only purchase',{exact:true}).count()) throw new Error('Wrong card in SBM history');
   await closeDetails();
   await page.getByRole('button',{name:'Show card 4'}).click();
   await page.getByRole('button',{name:'View Utkarsh Wish Credit Card transaction history'}).click();
-  await dialog.getByText('Shopping',{exact:true}).waitFor();
-  if(await dialog.getByText('Food',{exact:true}).count()) throw new Error('Wrong card in Utkarsh history');
+  await dialog.getByText('Utkarsh only purchase',{exact:true}).waitFor();
+  if(await dialog.getByText('SBM only purchase',{exact:true}).count()) throw new Error('Wrong card in Utkarsh history');
   await closeDetails();
   await page.getByRole('button',{name:'Show card 2'}).click();
   await page.emulateMedia({reducedMotion:'no-preference'});
