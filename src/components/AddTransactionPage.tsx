@@ -8,7 +8,6 @@ import {
   PendingEmiPaymentContext,
   RECEIVED_METHODS,
   ReceivedMethod,
-  UPI_APPS,
 } from '../types/finance';
 import { AddTransactionInput } from '../store/useFinanceStore';
 import { FinanceAccount, Transaction } from '../types/finance';
@@ -51,9 +50,7 @@ export const AddTransactionPage: React.FC<AddTransactionPageProps> = ({
   onSave,
   onBack,
 }) => {
-  const [txType, setTxType] = useState<'expense' | 'income'>(
-    pendingEmiContext ? 'expense' : initialTransaction?.type === 'income' ? 'income' : initialTransaction?.type === 'expense' ? 'expense' : initialType,
-  );
+  const txType = pendingEmiContext ? 'expense' : initialTransaction?.type === 'income' ? 'income' : initialTransaction?.type === 'expense' ? 'expense' : initialType;
   const [amount, setAmount] = useState<string>(
     pendingEmiContext ? String(pendingEmiContext.amount) : initialTransaction ? String(initialTransaction.amount) : '',
   );
@@ -63,8 +60,6 @@ export const AddTransactionPage: React.FC<AddTransactionPageProps> = ({
       ? `${pendingEmiContext.loanName} • EMI #${pendingEmiContext.installmentIndex}/${pendingEmiContext.totalInstallments}`
       : initialTransaction?.notes || '',
   );
-
-  const isEmiPayment = Boolean(pendingEmiContext || initialTransaction?.linkedInstallmentId);
 
   const activeCategories = txType === 'expense' ? expenseCategories : incomeCategories;
 
@@ -76,7 +71,6 @@ export const AddTransactionPage: React.FC<AddTransactionPageProps> = ({
 
   // Expense Payment Fields
   const [expenseMethod, setExpenseMethod] = useState<ExpensePaymentMethod | ''>((initialTransaction?.paymentMethod as ExpensePaymentMethod) || '');
-  const [upiApp, setUpiApp] = useState<string>(initialTransaction?.upiApp || '');
   const [expenseBank, setExpenseBank] = useState<string>(initialTransaction?.bankAccount || '');
   const [walletName, setWalletName] = useState<string>(initialTransaction?.walletName || '');
   const [creditCardName, setCreditCardName] = useState<string>(initialTransaction?.creditCardName || '');
@@ -96,7 +90,6 @@ export const AddTransactionPage: React.FC<AddTransactionPageProps> = ({
 
   useEffect(() => {
     if (pendingEmiContext) {
-      setTxType('expense');
       setAmount(String(pendingEmiContext.amount));
       setSelectedCategoryId('exp_loan_emi');
       setNotes(
@@ -104,14 +97,6 @@ export const AddTransactionPage: React.FC<AddTransactionPageProps> = ({
       );
     }
   }, [pendingEmiContext]);
-
-  const handleTypeSwitch = (nextType: 'expense' | 'income') => {
-    if ((pendingEmiContext || initialTransaction?.linkedInstallmentId) && nextType === 'income') return;
-    setTxType(nextType);
-    const list = nextType === 'expense' ? expenseCategories : incomeCategories;
-    setSelectedCategoryId(nextType === 'expense' ? '' : list[0]?.id || '');
-    setError('');
-  };
 
   const activeCategory = activeCategories.find((c) => c.id === selectedCategoryId);
   const isCreditCardBill = txType === 'expense' && activeCategory?.id === 'exp_credit_card_bill';
@@ -129,7 +114,7 @@ export const AddTransactionPage: React.FC<AddTransactionPageProps> = ({
     }
     if (txType === 'expense') {
       if (!expenseMethod) { setError('Select the payment method.'); return; }
-      if (expenseMethod === 'UPI' && (!upiApp || !expenseBank)) { setError('Select the UPI app and bank account used for payment.'); return; }
+      if (expenseMethod === 'UPI' && !expenseBank) { setError('Select the bank account used for payment.'); return; }
       if (expenseMethod === 'Wallet' && !walletName) { setError('Select the wallet used for payment.'); return; }
       if (expenseMethod === 'Credit Card' && !creditCardName) { setError('Select the credit card used for payment.'); return; }
 
@@ -164,7 +149,7 @@ export const AddTransactionPage: React.FC<AddTransactionPageProps> = ({
     if (isCreditCardBill) {
       if (!creditCardName) { setError('Select the credit card whose bill you are paying.'); return; }
       if (!expenseMethod || expenseMethod === 'Credit Card') { setError('Select how you are paying this credit card bill.'); return; }
-      if (expenseMethod === 'UPI' && (!upiApp || !expenseBank)) { setError('Select the UPI app and bank account used for payment.'); return; }
+      if (expenseMethod === 'UPI' && !expenseBank) { setError('Select the bank account used for payment.'); return; }
       if (expenseMethod === 'Wallet' && !walletName) { setError('Select the wallet used for payment.'); return; }
     }
 
@@ -177,10 +162,7 @@ export const AddTransactionPage: React.FC<AddTransactionPageProps> = ({
         categoryName: activeCategory.name,
         notes,
         paymentMethod: expenseMethod || undefined,
-        upiApp:
-          expenseMethod === 'UPI' || expenseMethod === 'Credit Card'
-            ? upiApp || undefined
-            : undefined,
+        upiApp: initialTransaction?.paymentMethod === expenseMethod ? initialTransaction?.upiApp : undefined,
         bankAccount: expenseMethod === 'UPI' ? expenseBank || undefined : undefined,
         walletName: expenseMethod === 'Wallet' ? walletName || undefined : undefined,
         creditCardName: isCreditCardBill
@@ -257,36 +239,6 @@ export const AddTransactionPage: React.FC<AddTransactionPageProps> = ({
         className="flex-1 overflow-y-auto px-4 py-4 pb-24"
       >
         <div className="max-w-xl mx-auto space-y-4">
-          {!isEmiPayment ? (
-            <div className="grid grid-cols-2 gap-1.5 p-1 rounded-2xl bg-[#19262b] border border-emerald-400/15">
-              <button
-                type="button"
-                onClick={() => handleTypeSwitch('expense')}
-                className={`min-h-[42px] rounded-xl text-xs font-bold transition-colors ${
-                  txType === 'expense'
-                    ? 'bg-rose-500 text-white'
-                    : 'text-slate-400 hover:text-slate-200'
-                }`}
-              >
-                Expense
-              </button>
-              <button
-                type="button"
-                disabled={Boolean(pendingEmiContext || initialTransaction?.linkedInstallmentId)}
-                onClick={() => handleTypeSwitch('income')}
-                className={`min-h-[42px] rounded-xl text-xs font-bold transition-colors ${
-                  txType === 'income'
-                    ? 'bg-emerald-400 text-[#0b110e]'
-                    : pendingEmiContext || initialTransaction?.linkedInstallmentId
-                    ? 'text-slate-600 cursor-not-allowed'
-                    : 'text-slate-400 hover:text-slate-200'
-                }`}
-              >
-                Income
-              </button>
-            </div>
-          ) : null}
-
           {pendingEmiContext ? (
             <div className="rounded-2xl bg-blue-500/10 border border-blue-400/25 px-3.5 py-2.5 text-xs text-blue-200">
               Paying <span className="font-semibold text-white">{pendingEmiContext.loanName}</span> · Installment{' '}
@@ -421,26 +373,9 @@ export const AddTransactionPage: React.FC<AddTransactionPageProps> = ({
                 </select>
               </div>
 
-              {/* UPI -> UPI APPS + PAID FROM • BANK */}
+              {/* UPI -> bank account only */}
               {expenseMethod === 'UPI' ? (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-                  <div>
-                    <label className="block text-[11px] font-semibold tracking-wider text-emerald-300/90 uppercase mb-1.5">
-                      UPI APPS
-                    </label>
-                    <select
-                      value={upiApp}
-                      onChange={(e) => setUpiApp(e.target.value)}
-                      className="w-full min-h-[46px] px-3.5 rounded-xl bg-[#0d151a] border border-emerald-400/20 text-sm text-white focus:outline-none focus:border-emerald-400"
-                    >
-                      <option value="">Select UPI App</option>
-                      {UPI_APPS.map((app) => (
-                        <option key={app} value={app}>
-                          {app}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
+                <div className="pt-1">
                   <div>
                     <label className="block text-[11px] font-semibold tracking-wider text-emerald-300/90 uppercase mb-1.5">
                       PAID FROM • BANK
@@ -482,9 +417,9 @@ export const AddTransactionPage: React.FC<AddTransactionPageProps> = ({
                 </div>
               ) : null}
 
-              {/* Credit Card -> SELECT CREDIT CARD + UPI APPS */}
+              {/* Credit Card -> select card only */}
               {expenseMethod === 'Credit Card' && !isCreditCardBill ? (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                <div className="pt-1">
                   <div>
                     <label className="block text-[11px] font-semibold tracking-wider text-emerald-300/90 uppercase mb-1.5">
                       SELECT CREDIT CARD
@@ -498,23 +433,6 @@ export const AddTransactionPage: React.FC<AddTransactionPageProps> = ({
                       {creditCards.map((card) => (
                         <option key={card} value={card}>
                           {card}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                  <div>
-                    <label className="block text-[11px] font-semibold tracking-wider text-emerald-300/90 uppercase mb-1.5">
-                      UPI APPS
-                    </label>
-                    <select
-                      value={upiApp}
-                      onChange={(e) => setUpiApp(e.target.value)}
-                      className="w-full min-h-[46px] px-3.5 rounded-xl bg-[#0d151a] border border-emerald-400/20 text-sm text-white focus:outline-none focus:border-emerald-400"
-                    >
-                      <option value="">Select UPI App (Optional)</option>
-                      {UPI_APPS.map((app) => (
-                        <option key={app} value={app}>
-                          {app}
                         </option>
                       ))}
                     </select>

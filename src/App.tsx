@@ -391,6 +391,7 @@ function FinanceApp() {
       {accountSetupOpen ? (
         <AccountSetupPage
           accounts={store.accounts}
+          transactions={store.transactions}
           balances={store.accountBalances}
           masked={store.privacyMasked}
           onUpdate={store.updateFinanceAccount}

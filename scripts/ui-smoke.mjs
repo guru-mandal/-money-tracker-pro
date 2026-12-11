@@ -26,6 +26,8 @@ try {
       {id:'expense'+i,type:'expense',amount:14000+i*2100,date,categoryId:'exp_room_rent',categoryName:'Room Rent',notes:'Rent and essentials',paymentMethod:'Cash',createdAt:date},
     ]).reverse();
     transactions.unshift(
+      {id:'bank-income',type:'income',amount:100,date:months[3],categoryId:'inc_salary',categoryName:'Salary',notes:'Demo bank deposit',paymentMethod:'UPI',bankAccount:'Demo Bank',createdAt:months[3]},
+      {id:'wallet-expense',type:'expense',amount:10,date:months[3],categoryId:'exp_food',categoryName:'Food',notes:'Wallet only purchase',paymentMethod:'Wallet',walletName:'PhonePe Wallet',createdAt:months[3]},
       {id:'sbm',type:'expense',amount:345,date:months[3],categoryId:'exp_food',categoryName:'Food',notes:'SBM only purchase',paymentMethod:'Credit Card',creditCardName:'SBM Rupay Credit Card',createdAt:months[3]},
       {id:'utkarsh',type:'expense',amount:567,date:months[3],categoryId:'exp_shopping',categoryName:'Shopping',notes:'Utkarsh only purchase',paymentMethod:'Credit Card',creditCardName:'Utkarsh Wish Credit Card',createdAt:months[3]}
     );
@@ -88,7 +90,7 @@ try {
     await client.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
   };
   await swipe(true);
-  await page.locator('.balance-slide[data-active="true"]').getByText('Individual card',{exact:true}).waitFor();
+  await page.locator('.balance-slide[data-active="true"]').getByText('Rupay Credit Card',{exact:true}).waitFor();
   await swipe(false);
   await page.locator('.balance-slide[data-active="true"]').getByText('CREDIT CARD USAGE',{exact:true}).waitFor();
   await page.getByRole('button',{name:'Previous card',exact:true}).click();
@@ -98,7 +100,42 @@ try {
   await page.getByRole('button',{name:'Show amounts'}).click();
   await page.getByRole('button',{name:'Income',exact:true}).click();
   await page.getByRole('heading',{name:'Add Income'}).waitFor();
+  const entry=page.locator('form').filter({has:page.getByPlaceholder('0.00')});
+  if(await entry.getByRole('button',{name:'Expense',exact:true}).count() || await entry.getByRole('button',{name:'Income',exact:true}).count()) throw new Error('Entry switcher remains');
+  await entry.locator('select').first().selectOption('UPI');
+  await entry.getByText('CREDITED TO • BANK',{exact:true}).waitFor();
+  await entry.locator('select').nth(1).selectOption('Demo Bank');
+  if(await entry.getByText('UPI APPS',{exact:true}).count()) throw new Error('Income UPI apps remain');
   await page.screenshot({path:output+'/02-income.png'});
+  await page.getByRole('button',{name:'Back',exact:true}).click();
+  await page.getByRole('button',{name:'Expense',exact:true}).click();
+  await page.getByRole('heading',{name:'Add Expense'}).waitFor();
+  if(await entry.getByRole('button',{name:'Income',exact:true}).count() || await entry.getByRole('button',{name:'Expense',exact:true}).count()) throw new Error('Expense switcher remains');
+  await entry.locator('select').first().selectOption('UPI');
+  await entry.locator('select').nth(1).selectOption('Demo Bank');
+  if(await entry.getByText('UPI APPS',{exact:true}).count() || await entry.locator('select').count()!==2) throw new Error('Expense UPI apps remain');
+  await entry.locator('select').first().selectOption('Wallet');
+  await entry.locator('select').nth(1).selectOption('PhonePe Wallet');
+  await entry.locator('select').first().selectOption('Credit Card');
+  await entry.locator('select').nth(1).selectOption('SBM Rupay Credit Card');
+  if(await entry.locator('select').count()!==2) throw new Error('Card UPI apps remain');
+  await page.getByRole('button',{name:'Back',exact:true}).click();
+  await page.getByRole('button',{name:'Accounts',exact:true}).click();
+  await page.getByRole('heading',{name:'Accounts',exact:true}).waitFor();
+  const accountPage=page.locator('.premium-overlay').filter({has:page.getByRole('heading',{name:'Accounts',exact:true})});
+  await page.getByRole('button',{name:'View Demo Bank balance'}).click();
+  await page.getByText('₹5,100.00',{exact:true}).waitFor();
+  await page.getByRole('button',{name:'View transactions',exact:true}).click();
+  await accountPage.getByText(/Demo bank deposit/).waitFor();
+  if(await accountPage.getByText(/Wallet only purchase/).count()) throw new Error('Wrong account transaction');
+  await page.getByRole('button',{name:'Update balance',exact:true}).click();
+  await page.getByRole('spinbutton',{name:'Demo Bank current balance'}).fill('5200');
+  await page.getByRole('button',{name:'Save Demo Bank'}).click();
+  await page.getByText('₹5,200.00',{exact:true}).waitFor();
+  await page.getByRole('button',{name:'View PhonePe Wallet balance'}).click();
+  await page.getByText('₹240.00',{exact:true}).waitFor();
+  await page.getByRole('button',{name:'View transactions',exact:true}).click();
+  await accountPage.getByText(/Wallet only purchase/).waitFor();
   await page.getByRole('button',{name:'Back',exact:true}).click();
   await page.getByRole('button',{name:'History',exact:true}).click();
   await page.getByRole('heading',{name:'History',exact:true}).waitFor();

@@ -154,7 +154,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
               <p className="lux-wallet-note">Total credit limit</p><p className="lux-balance tabular-nums">{formatINR(limit,masked)}</p>
               <div className="credit-slide-details"><div><span>USED</span><strong>{formatINR(used,masked)}</strong></div><div><span>AVAILABLE</span><strong>{formatINR(available,masked)}</strong></div></div>
               <div className="credit-slide-meter"><span style={{width:masked?'0%':Math.min(100,utilization)+'%'}}/></div>
-              <div className="credit-slide-foot"><span>{masked?'••% used':Math.round(utilization)+'% used'}</span><span>{selectedCard?'Individual card':creditCards.length+' cards'}</span></div>
+              <div className="credit-slide-foot"><span>{masked?'••% used':Math.round(utilization)+'% used'}</span><span>{selectedCard?'Rupay Credit Card':creditCards.length+' cards'}</span></div>
             </>}
           </div>
               </button>

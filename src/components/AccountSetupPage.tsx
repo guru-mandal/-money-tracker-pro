@@ -1,10 +1,11 @@
 import React, { useMemo, useState } from 'react';
-import { ArrowLeft, Check, CreditCard, Plus, Wallet } from 'lucide-react';
-import { FinanceAccount, FinanceAccountType } from '../types/finance';
-import { formatINR } from '../utils/format';
+import { ArrowLeft, Check, ChevronRight, ChevronDown, Plus, Wallet } from 'lucide-react';
+import { FinanceAccount, FinanceAccountType, Transaction } from '../types/finance';
+import { formatINR, formatDisplayDate } from '../utils/format';
 
 interface Props {
   accounts: FinanceAccount[];
+  transactions: Transaction[];
   balances: { banks: Record<string, number>; wallets: Record<string, number>; creditCards: Record<string, number>; cashBalance: number };
   masked?: boolean;
   onUpdate: (id: string, input: Omit<FinanceAccount, 'id' | 'isDefault'>) => { ok: boolean; message: string };
@@ -29,7 +30,7 @@ const monogram = (name: string) => {
   return words.slice(0, 3).map(word => word[0]).join('').toUpperCase().slice(0, 4);
 };
 
-export const AccountSetupPage: React.FC<Props> = ({ accounts, balances, masked = false, onUpdate, onAdd, onBack }) => {
+export const AccountSetupPage: React.FC<Props> = ({ accounts, transactions, balances, masked = false, onUpdate, onAdd, onBack }) => {
   const [values, setValues] = useState<Record<string, AccountValue>>(() => Object.fromEntries(accounts.map(account => {
     const current = account.type === 'bank' ? balances.banks[account.name] ?? account.openingBalance : account.type === 'wallet' ? balances.wallets[account.name] ?? account.openingBalance : balances.creditCards[account.name] ?? account.openingBalance;
     return [account.id, { current: String(current), limit: String(account.creditLimit ?? 0) }];
@@ -40,6 +41,11 @@ export const AccountSetupPage: React.FC<Props> = ({ accounts, balances, masked =
   const [newCurrent, setNewCurrent] = useState('0');
   const [newLimit, setNewLimit] = useState('');
   const [message, setMessage] = useState('');
+  const [expanded, setExpanded] = useState<string | null>(null);
+  const [mode, setMode] = useState<'balance' | 'history' | 'edit'>('balance');
+  const bankSuffix: Record<string, string> = {'Airtel Payments Bank':'1670','Punjab National Bank':'0767','HDFC Bank':'6488','Canara Bank':'4184','Bank of India':'9742'};
+  const displayName = (account: FinanceAccount) => account.type === 'bank' && bankSuffix[account.name] ? account.name + ' - ' + bankSuffix[account.name] : account.name;
+
 
   const currentFor = (account: FinanceAccount) => account.type === 'bank'
     ? balances.banks[account.name] ?? account.openingBalance
@@ -130,14 +136,14 @@ export const AccountSetupPage: React.FC<Props> = ({ accounts, balances, masked =
   return <div className="premium-overlay fixed inset-0 z-[70] overflow-y-auto bg-[#0d151a] text-slate-100 safe-bottom">
     <header className="sticky top-0 z-20 flex items-center gap-3 border-b border-white/[0.07] bg-[#0d151a]/95 px-4 pb-3 pt-[calc(env(safe-area-inset-top,0px)+10px)] backdrop-blur-xl">
       <button type="button" onClick={onBack} aria-label="Back" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/10 bg-[#19262b]"><ArrowLeft className="h-5 w-5" /></button>
-      <div className="min-w-0 flex-1"><h1 className="text-[15px] font-bold text-white">Account Setup</h1><p className="text-[10px] text-slate-400">Set opening balances &amp; card limits</p></div>
+      <div className="min-w-0 flex-1"><h1 className="text-[15px] font-bold text-white">Accounts</h1><p className="text-[10px] text-slate-400">Manage bank accounts, wallets and cards</p></div>
       <button type="button" onClick={saveAll} className="min-h-9 shrink-0 rounded-full bg-[#4ade80] px-4 text-xs font-extrabold text-[#07110b] shadow-[0_0_20px_rgba(74,222,128,.16)]">Save All</button>
     </header>
 
     <main className="mx-auto max-w-xl space-y-3 px-3 pb-10 pt-3">
       <section className="overflow-hidden rounded-2xl border border-emerald-400/20 bg-[radial-gradient(ellipse_at_top_right,rgba(74,222,128,.12),transparent_58%),#111b16] p-3.5 shadow-[inset_0_1px_0_rgba(255,255,255,.045)]">
         <div className="grid grid-cols-2 gap-3">
-          <div><p className="text-[9px] font-bold tracking-[.13em] text-slate-400">STARTING LIQUIDITY</p><p className="mt-1 text-[17px] font-extrabold tabular-nums text-[#4ade80]">{formatINR(totals.liquidity, masked)}</p></div>
+          <div><p className="text-[9px] font-bold tracking-[.13em] text-slate-400">TOTAL LIQUIDITY</p><p className="mt-1 text-[17px] font-extrabold tabular-nums text-[#4ade80]">{formatINR(totals.liquidity, masked)}</p></div>
           <div className="text-right"><p className="text-[9px] font-bold tracking-[.13em] text-slate-400">CARD CREDIT USED</p><p className="mt-1 text-[17px] font-extrabold tabular-nums text-white">{formatINR(totals.used, masked)}</p></div>
         </div>
         <div className="mt-3 flex items-center justify-between border-t border-white/[0.07] pt-3">
@@ -148,7 +154,7 @@ export const AccountSetupPage: React.FC<Props> = ({ accounts, balances, masked =
       </section>
 
       <div className="no-scrollbar flex gap-2 overflow-x-auto pb-1">
-        {filters.map(item => <button key={item.id} type="button" onClick={() => setFilter(item.id)} className={`min-h-9 shrink-0 rounded-full border px-3.5 text-[11px] font-bold transition-colors ${filter === item.id ? 'border-emerald-300/50 bg-emerald-400 text-[#07110b]' : 'border-white/10 bg-[#19262b] text-slate-300'}`}>{item.label}</button>)}
+        {filters.map(item => <button key={item.id} type="button" onClick={() => { setFilter(item.id); setExpanded(null); setMode('balance'); }} className={`min-h-9 shrink-0 rounded-full border px-3.5 text-[11px] font-bold transition-colors ${filter === item.id ? 'border-emerald-300/50 bg-emerald-400 text-[#07110b]' : 'border-white/10 bg-[#19262b] text-slate-300'}`}>{item.label}</button>)}
       </div>
 
       <section className="space-y-2">
@@ -175,12 +181,31 @@ export const AccountSetupPage: React.FC<Props> = ({ accounts, balances, masked =
                 <button type="button" onClick={() => save(account)} aria-label={`Save ${account.name}`} className={`grid h-9 w-9 place-items-center rounded-lg border ${dirty ? 'border-emerald-300 bg-[#4ade80] text-[#07110b]' : 'border-white/10 bg-white/[0.04] text-slate-500'}`}><Check className="h-4 w-4" /></button>
               </div>
               <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/[0.07]"><div className="h-full rounded-full transition-all" style={{ width: `${utilization}%`, backgroundColor: tint }} /></div>
-            </> : <div className="flex items-center gap-2.5">
-              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-emerald-400/20 bg-emerald-400/10 text-[10px] font-extrabold text-emerald-300">{monogram(account.name)}</span>
-              <div className="min-w-0 flex-1"><p className="truncate text-xs font-bold text-white">{account.name}</p><p className="truncate text-[10px] text-slate-500">Current: {formatINR(current, masked)}</p></div>
-              <input aria-label={`${account.name} current balance`} type="number" min="0" step="0.01" inputMode="decimal" value={value.current} onChange={e => setValues(prev => ({ ...prev, [account.id]: { ...value, current: e.target.value } }))} className="h-9 w-24 shrink-0 rounded-lg border border-white/10 bg-[#0d151a] px-2 text-right text-xs font-bold tabular-nums text-white outline-none focus:border-emerald-400/50" />
-              <button type="button" onClick={() => save(account)} aria-label={`Save ${account.name}`} className={`grid h-9 w-9 shrink-0 place-items-center rounded-lg border ${dirty ? 'border-emerald-300 bg-[#4ade80] text-[#07110b]' : 'border-white/10 bg-white/[0.04] text-slate-500'}`}><Check className="h-4 w-4" /></button>
-            </div>}
+            </> : <>
+              <button type="button" aria-expanded={expanded === account.id} aria-label={`View ${displayName(account)} balance`} onClick={()=>{setExpanded(expanded===account.id?null:account.id);setMode('balance');setMessage('');}} className="flex min-h-12 w-full items-center gap-3 text-left">
+                <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full border border-emerald-400/20 bg-emerald-400/10 text-[11px] font-extrabold text-emerald-300">{monogram(account.name)}</span>
+                <div className="min-w-0 flex-1"><p className="text-sm font-bold text-white">{displayName(account)}</p><p className="text-[10px] text-slate-400">{account.type==='bank'?'Bank account':'Wallet'}</p></div>
+                {expanded===account.id?<ChevronDown size={19}/>:<ChevronRight size={19}/>}
+              </button>
+              {expanded===account.id && <div className="mt-3 space-y-3 border-t border-white/10 pt-3">
+                <div className="rounded-xl bg-[#0d151a] p-3"><p className="text-xs text-slate-400">Current balance</p><p className="mt-1 text-xl font-bold tabular-nums text-emerald-300">{formatINR(current,masked)}</p></div>
+                <div className="grid grid-cols-2 gap-2">
+                  <button type="button" onClick={()=>setMode(mode==='history'?'balance':'history')} className="min-h-10 rounded-xl border border-white/10 bg-white/5 text-xs font-bold">View transactions</button>
+                  <button type="button" onClick={()=>{setMode('edit');setValues(prev=>({...prev,[account.id]:{...value,current:String(current)}}));}} className="min-h-10 rounded-xl bg-emerald-400/10 text-xs font-bold text-emerald-300">Update balance</button>
+                </div>
+                {mode==='edit' && <div className="flex items-end gap-2">
+                  <label className="min-w-0 flex-1 text-xs text-slate-400">New current balance<input aria-label={`${account.name} current balance`} type="number" min="0" step="0.01" inputMode="decimal" value={value.current} onChange={e=>setValues(prev=>({...prev,[account.id]:{...value,current:e.target.value}}))} className="mt-1 h-10 w-full rounded-lg border border-white/10 bg-[#0d151a] px-3 text-white"/></label>
+                  <button type="button" onClick={()=>{if(save(account))setMode('balance');}} aria-label={`Save ${account.name}`} className="h-10 rounded-lg bg-emerald-400 px-4 text-xs font-extrabold text-[#07110b]">Save</button>
+                </div>}
+                {mode==='history' && <div className="space-y-2"><h3 className="text-xs font-bold text-slate-400">Account transactions</h3>{(()=>{
+                  const rows=transactions.filter(tx=>account.type==='bank'
+                    ? tx.bankAccount===account.name && tx.paymentMethod!=='Cash' && tx.paymentMethod!=='Wallet' && tx.paymentMethod!=='Credit Card'
+                    : tx.paymentMethod==='Wallet' && tx.walletName===account.name);
+                  return rows.length?rows.map(tx=><div key={tx.id} className="flex items-center justify-between gap-2 rounded-xl bg-[#0d151a] p-3"><div className="min-w-0"><p className="text-xs font-bold break-words">{tx.categoryName}</p><p className="text-[10px] text-slate-400">{formatDisplayDate(tx.date)}{tx.notes?' · '+tx.notes:''}</p></div><span className={`shrink-0 text-xs font-bold ${tx.type==='expense'?'text-rose-400':'text-emerald-300'}`}>{formatINR(tx.type==='expense'?-tx.amount:tx.amount,masked,true)}</span></div>):<p className="py-3 text-center text-xs text-slate-400">No transactions for this account yet.</p>;
+                })()}</div>}
+                {message && <p role="status" className="text-xs text-emerald-200">{message}</p>}
+              </div>}
+            </>}
           </article>;
         })}
       </section>
@@ -195,7 +220,7 @@ export const AccountSetupPage: React.FC<Props> = ({ accounts, balances, masked =
         </div>
         <button type="button" onClick={add} className="min-h-10 w-full rounded-xl border border-emerald-400/25 bg-emerald-400/10 text-xs font-bold text-emerald-300">Add account</button>
       </section>
-      {message ? <p role="status" className="rounded-xl border border-emerald-400/15 bg-emerald-400/[0.08] px-3 py-2.5 text-xs text-emerald-200">{message}</p> : null}
+      {message && !expanded ? <p role="status" className="rounded-xl border border-emerald-400/15 bg-emerald-400/[0.08] px-3 py-2.5 text-xs text-emerald-200">{message}</p> : null}
     </main>
   </div>;
 };
