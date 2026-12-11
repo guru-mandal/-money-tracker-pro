@@ -44,6 +44,18 @@ try {
   if(await page.locator('.lux-chart, .lux-chart-caption, .lux-hidden-chart').count()) throw new Error('Old cash flow chart or note still exists');
   if(await page.getByText('Where your money is',{exact:true}).count()) throw new Error('Removed assets section still exists');
   if(!await cashflow.evaluate(el=>el.nextElementSibling?.querySelector('h2')?.textContent==='Recent Transactions')) throw new Error('Recent Transactions must directly follow cash flow');
+  const palette = await page.evaluate(()=>{
+    const shell=getComputedStyle(document.querySelector('.lux-shell'));
+    const dock=getComputedStyle(document.querySelector('.lux-dock'));
+    const panel=getComputedStyle(document.querySelector('.lux-panel'));
+    const income=getComputedStyle(document.querySelector('.lux-flow-stats>div:first-child strong'));
+    const expense=getComputedStyle(document.querySelector('.lux-flow-stats>div:last-child strong'));
+    const accent=getComputedStyle(document.body,'::after');
+    return {page:shell.backgroundImage,dock:dock.backgroundColor,panel:panel.backgroundImage,spacing:panel.backgroundSize,
+      ink:shell.color,income:income.color,expense:expense.color,accent:accent.backgroundColor};
+  });
+  if (!palette.page.includes('radial-gradient') || !palette.page.includes('235, 246, 255') || !palette.panel.includes('radial-gradient') || !palette.spacing.includes('20px 20px')) throw new Error('Sky dotted surfaces missing');
+  if (palette.dock!=='rgba(255, 255, 255, 0.94)' || palette.ink!=='rgb(8, 47, 73)' || palette.accent!=='rgb(0, 168, 204)' || palette.income!=='rgb(5, 150, 105)' || palette.expense!=='rgb(225, 29, 72)') throw new Error('Unexpected theme colours: '+JSON.stringify(palette));
   await page.screenshot({path:output+'/01-home.png',fullPage:true});
   const dialog=page.getByRole('dialog');
   const closeDetails=async()=>{await dialog.getByRole('button',{name:'Close card details'}).click();await dialog.waitFor({state:'hidden'});};

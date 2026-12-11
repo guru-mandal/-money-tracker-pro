@@ -405,3 +405,186 @@ html,body { background:var(--lux-bg); }
 .balance-track .balance-slide[data-active="false"]{pointer-events:none}
 .balance-dot button:focus-visible{outline:2px solid #a7f7cc}
 @media(prefers-reduced-motion:reduce){.balance-track{transition:none}}
+
+/* Sky-blue dotted light theme — paint only; all layout and interaction rules above remain intact. */
+:root {
+  color-scheme: light;
+  --sky-ink: #082f49;
+  --sky-muted: #475569;
+  --sky-border: #bae6fd;
+  --sky-accent: #0284c7;
+  --sky-dot: radial-gradient(rgba(2, 132, 199, 0.14) 1.25px, transparent 1.25px);
+  --sky-page: linear-gradient(180deg, #ebf6ff 0%, #d3ecfd 100%);
+  --sky-frost: linear-gradient(180deg, rgba(225, 242, 254, 0.92), rgba(203, 230, 253, 0.95));
+  --bg-obsidian: #ebf6ff;
+  --bg-card: #e1f2fe;
+  --border-emerald: #bae6fd;
+  --accent-mint: #0284c7;
+  --accent-mint-soft: #7dd3fc;
+  --lux-bg: #ebf6ff;
+  --lux-surface: #e1f2fe;
+  --lux-line: #bae6fd;
+  --lux-mint: #0284c7;
+  --lux-muted: #475569;
+}
+html, body, body.lux-shell, .lux-shell, .premium-shell {
+  color: var(--sky-ink);
+  background-color: #ebf6ff;
+  background-image:
+    radial-gradient(ellipse 78% 100px at 13% 100%, rgba(56,189,248,.22) 0%, rgba(56,189,248,.22) 98%, transparent 100%),
+    radial-gradient(ellipse 95% 128px at 94% 100%, rgba(14,165,233,.16) 0%, rgba(14,165,233,.16) 98%, transparent 100%),
+    var(--sky-dot), var(--sky-page);
+  background-size: 100% 100%, 100% 100%, 20px 20px, 100% 100%;
+  background-attachment: fixed;
+}
+/* Accent is a non-interactive paint layer, not a navigation element. */
+body::after {
+  content: "";
+  position: fixed;
+  inset: auto 0 0;
+  height: 5px;
+  background: #00a8cc;
+  pointer-events: none;
+  z-index: 46;
+}
+.lux-header, .premium-header, .premium-overlay header {
+  background: rgba(255,255,255,.94);
+  border-color: var(--sky-border);
+  color: var(--sky-ink);
+}
+.lux-brand-icon, .premium-brand-icon {
+  color: var(--sky-ink);
+  background: linear-gradient(145deg,#e0f2fe,#7dd3fc);
+  border-color: var(--sky-border);
+  box-shadow: 0 5px 16px #0284c720;
+}
+.lux-brand h1 span { color:#0369a1; }
+.lux-brand p, .lux-kicker, .lux-secondary-kicker, .lux-intro p,
+.premium-eyebrow, .premium-date, .lux-chart-caption, .lux-hidden-chart {
+  color: var(--sky-muted);
+}
+.lux-status-dot { background:#0284c7; box-shadow:0 0 12px #38bdf84d; }
+
+/* Shared translucent dotted cards, quick-action tiles and sheets. */
+.lux-panel, .glass-card, .premium-transaction, .hero-card, .lux-secondary-panel,
+.premium-backdrop > :first-child, dialog, .app-recovery-card, .app-recovery-sheet,
+.lux-quick-icon, .lux-flow-stats > div, .lux-credit-summary,
+.lux-month, .lux-icon-button, .premium-stat, .app-key {
+  background-color: #e1f2fe;
+  background-image: var(--sky-dot), var(--sky-frost);
+  background-size: 20px 20px, 100% 100%;
+  border-color: var(--sky-border);
+  color: var(--sky-ink);
+  box-shadow: 0 8px 24px -18px #0369a155, inset 0 1px 0 #ffffffb3;
+}
+.lux-wallet-card {
+  background-color: #dbeafe;
+  background-image: var(--sky-dot), linear-gradient(132deg,#f2faff 0%,#bde9fc 52%,#83d4f8 100%);
+  background-size:20px 20px,100% 100%;
+  color:var(--sky-ink);
+  border-color:var(--sky-border);
+  box-shadow:0 22px 42px -24px #0284c74d,inset 0 1px 1px #fff;
+}
+.credit-slide {
+  color:var(--sky-ink);
+  background-image:var(--sky-dot),linear-gradient(135deg,#edf9ff,#c3e5fc 75%);
+  border-color:var(--sky-border);
+}
+.lux-wallet-art,.credit-slide .lux-wallet-art { color:#0284c72b; }
+.lux-wallet-bottom { border-color:#0284c733; }
+.lux-wallet-note,.credit-slide-details span,.credit-slide-foot { color:var(--sky-muted); }
+.credit-slide-meter { background:#bae6fd; }
+.credit-slide-meter span { background:#0284c7; }
+.balance-carousel-controls>button { color:#075985; background:#d9effe; }
+.balance-dots button::before { background:#94a3b8; }
+.balance-dots button.active::before { background:#0284c7; }
+.lux-quick { color:var(--sky-ink); }
+.lux-quick-icon.income,.lux-quick-icon.expense,.lux-quick-icon.loan,.lux-quick-icon.accounts {
+  background-image:var(--sky-dot),var(--sky-frost);
+  background-size:20px 20px,100% 100%;
+  background-color:#e1f2fe;
+  border-color:var(--sky-border);
+}
+.lux-quick-icon.income { color:#059669; }
+.lux-quick-icon.expense { color:#e11d48; }
+.lux-quick-icon.loan { color:#6d28d9; }
+.lux-quick-icon.accounts { color:#0369a1; }
+.lux-flow-stats>div:first-child span,.lux-flow-stats>div:first-child strong { color:#059669; }
+.lux-flow-stats>div:last-child span,.lux-flow-stats>div:last-child strong { color:#e11d48; }
+.lux-legend-dot.income { background:#059669; }
+.lux-legend-dot.expense { background:#e11d48; }
+.lux-asset-row,.lux-asset-row strong { color:var(--sky-ink); }
+.lux-asset-icon { background:#dbeafe;color:#0369a1; }
+.lux-text-action { color:#0369a1; }
+
+.lux-dock,.premium-nav {
+  background:rgba(255,255,255,.94);
+  border-color:#bae6fd;
+  box-shadow:0 15px 45px #0369a124,inset 0 1px 0 #fff;
+}
+.lux-dock-tab { color:#475569; }
+.lux-dock-tab.active { color:#075985;background:#e0f2fe; }
+.lux-dock-tab.active span { color:#082f49;background:#bae6fd; }
+.lux-dock-add { color:#082f49;background:linear-gradient(135deg,#d3f4ff,#38bdf8);box-shadow:0 6px 18px #0284c733; }
+.lux-dock-add.open { background:#bae6fd; }
+.premium-nav-active { background:#e0f2fe; }
+.premium-overlay,.app-lock-screen {
+  background-color:#ebf6ff;
+  background-image:var(--sky-dot),var(--sky-page);
+  background-size:20px 20px,100% 100%;
+  color:var(--sky-ink);
+}
+.premium-backdrop,.app-sheet-backdrop { background-color:rgba(8,47,73,.36); }
+dialog::backdrop { background-color:rgba(8,47,73,.36); }
+
+/* Adapt legacy utility colours without altering markup or component geometry. */
+:where(body) :is(
+  [class~="bg-[#0d151a]"],[class~="bg-[#19262b]"],[class~="bg-[#111b16]"],
+  [class~="bg-[#172329]"],[class~="bg-[#17262b]"],[class~="bg-[#0b110e]"],
+  [class~="bg-[#0d1711]"],[class~="bg-[#10251a]"],[class~="bg-[#0d151a]/80"],
+  [class~="bg-[#0b110e]/80"],[class~="bg-[#19262b]/95"],[class~="bg-[#111b16]/90"],
+  [class~="bg-[#111b16]/95"],[class~="bg-[#0d151a]/95"],
+  [class*="bg-[radial-gradient(ellipse_at_top_right"],[class*="bg-[linear-gradient(150deg"]
+) {
+  background-color:#e1f2fe;
+  background-image:var(--sky-dot),var(--sky-frost);
+  background-size:20px 20px,100% 100%;
+  border-color:var(--sky-border);
+}
+/* Fullscreen containers and headers retain a page/header surface, not a nested tile. */
+.premium-overlay[class*="bg-["], .app-lock-screen {
+  background-color:#ebf6ff;background-image:var(--sky-dot),var(--sky-page);background-size:20px 20px,100% 100%;
+}
+.premium-overlay header[class*="bg-["] { background:rgba(255,255,255,.94); }
+.premium-backdrop > :first-child, dialog {
+  background-color:#e1f2fe;background-image:var(--sky-dot),var(--sky-frost);background-size:20px 20px,100% 100%;
+}
+body[class*="bg-["] { background-color:#ebf6ff; }
+:where(body) :is([class~="text-white"],[class~="text-slate-100"],[class~="text-slate-200"],[class~="text-[#0b110e]"],[class~="text-[#07110b]"],[class~="text-[#17130a]"]) { color:var(--sky-ink); }
+:where(body) :is([class~="text-slate-300"],[class~="text-slate-400"],[class~="text-slate-500"],[class~="text-slate-600"]) { color:var(--sky-muted); }
+:where(body) :is([class~="text-emerald-100"],[class~="text-emerald-200"],[class~="text-emerald-300"],[class~="text-emerald-400"],[class*="text-emerald-200/"],[class*="text-emerald-300/"],[class~="text-[#4ade80]"]) { color:#047857; }
+:where(body) :is([class~="text-rose-200"],[class~="text-rose-300"],[class~="text-rose-400"],[class*="text-rose-200/"],[class~="text-[#f87171]"]) { color:#be123c; }
+:where(body) :is([class~="text-blue-200"],[class~="text-blue-300"],[class*="text-blue-200/"],[class~="text-sky-300"]) { color:#075985; }
+:where(body) :is([class~="text-amber-200"],[class~="text-amber-300"]) { color:#92400e; }
+:where(body) :is([class~="bg-emerald-400"],[class~="bg-emerald-300"],[class~="bg-[#4ade80]"]) { background:#7dd3fc;color:#082f49;border-color:#38bdf8; }
+:where(body) :is([class~="bg-rose-500"],[class~="bg-rose-600"]) { background:#fda4af;color:#881337; }
+:where(body) :is([class~="border-white/10"],[class*="border-white/["],[class*="border-emerald-400/"],[class*="border-emerald-300/"]) { border-color:var(--sky-border); }
+:where(body) :is([class~="bg-white/5"],[class~="bg-white/10"],[class*="bg-white/["]) { background-color:rgba(255,255,255,.55); }
+:where(body) :is(input:not([type=checkbox]):not([type=radio]):not([type=date]),select,textarea) {
+  color:var(--sky-ink);background-color:rgba(255,255,255,.72);border-color:var(--sky-border);background-image:none;
+}
+input::placeholder,textarea::placeholder { color:#64748b; }
+input[type="date"]::-webkit-calendar-picker-indicator { filter:none; }
+button:focus-visible,input:focus-visible,select:focus-visible { outline-color:#0284c7; }
+.app-lock-brand,.app-lock-content h1,.app-recovery-sheet h2 { color:var(--sky-ink); }
+.app-lock-subtitle,.app-forgot-link,.app-recovery-sheet>p,.app-recovery-card p,.app-setup-panel label,.app-sheet-back,.app-sheet-divider { color:var(--sky-muted); }
+.app-lock-glow { background:radial-gradient(ellipse at center,#38bdf844,transparent 72%); }
+.app-lock-emblem,.app-unlock-button { background:linear-gradient(145deg,#e0f2fe,#7dd3fc);color:var(--sky-ink);border-color:var(--sky-border);box-shadow:0 12px 30px #0284c722; }
+.app-lock-secure,.app-biometric-key,.app-secondary-button,.app-sheet-icon { color:#075985;background:#dbeafe;border-color:var(--sky-border); }
+.app-lock-message { color:#be123c; }
+.app-recovery-card strong,.app-copy-key,.app-verified-note { background:#e0f2fe;color:#075985!important; }
+.app-key { color:var(--sky-ink); }
+.app-unlock-button:disabled { color:#64748b;background:#e0f2fe;border-color:#bae6fd; }
+
+input[class~="bg-transparent"] { background-color:transparent; }
+.premium-overlay header, .lux-header { background:rgba(255,255,255,.94); }
