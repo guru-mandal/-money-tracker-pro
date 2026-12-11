@@ -25,12 +25,29 @@ try {
       {id:'income'+i,type:'income',amount:28000+i*4500,date,categoryId:'inc_salary',categoryName:'Salary',notes:'Monthly salary',paymentMethod:'Cash',createdAt:date},
       {id:'expense'+i,type:'expense',amount:14000+i*2100,date,categoryId:'exp_room_rent',categoryName:'Room Rent',notes:'Rent and essentials',paymentMethod:'Cash',createdAt:date},
     ]).reverse();
-    localStorage.setItem('money_tracker_v1_data',JSON.stringify({transactions,loans:[],customCategories:[],privacyMasked:false}));
+    localStorage.setItem('money_tracker_v1_data',JSON.stringify({transactions,loans:[],customCategories:[],accounts:[{id:"bank1",name:"Demo Bank",type:"bank",openingBalance:5000,isPrimary:true},{id:"card1",name:"Demo Credit Card",type:"credit_card",openingBalance:1200,creditLimit:10000}],privacyMasked:false}));
   });
   await page.goto('http://money-tracker.test/');
-  await page.getByRole('heading',{name:'Your money.'}).waitFor();
+  await page.getByRole('button',{name:'Total balance, tap to view credit card usage'}).waitFor();
   await page.locator('.lux-balance').waitFor();
   await page.screenshot({path:output+'/01-home.png',fullPage:true});
+  await page.getByRole('button',{name:'Total balance, tap to view credit card usage'}).click();
+  await page.getByText('CREDIT CARD USAGE',{exact:true}).waitFor();
+  await page.screenshot({path:output+'/07-card-usage.png'});
+  const client = await page.context().newCDPSession(page);
+  const swipe = async (left) => {
+    const box = await page.locator('.balance-slide').boundingBox();
+    const x = box.x + box.width * (left ? .8 : .2), y = box.y + box.height / 2;
+    await client.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});
+    for(let i=1;i<=5;i++) await client.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:x+(left?-1:1)*box.width*.6*i/5,y}]});
+    await client.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+  };
+  await swipe(true);
+  await page.getByText('Individual card',{exact:true}).waitFor();
+  await swipe(false);
+  await page.getByText('CREDIT CARD USAGE',{exact:true}).waitFor();
+  await page.getByRole('button',{name:'Previous card',exact:true}).click();
+  await page.getByRole('button',{name:'Total balance, tap to view credit card usage'}).waitFor();
   await page.getByRole('button',{name:'Hide amounts'}).click();
   await page.getByText('Cashflow chart hidden by privacy mode.').waitFor();
   await page.getByRole('button',{name:'Show amounts'}).click();
@@ -53,7 +70,7 @@ try {
   await page.getByRole('button',{name:'Close quick add'}).click();
   await page.getByRole('button',{name:'Home',exact:true}).click();
   await page.setViewportSize({width:320,height:720});
-  await page.getByRole('heading',{name:'Your money.'}).waitFor();
+  await page.getByRole('button',{name:'Total balance, tap to view credit card usage'}).waitFor();
   if (await page.evaluate(()=>document.documentElement.scrollWidth > innerWidth + 1)) throw new Error('Horizontal overflow on narrow phone');
   if (errors.length) throw new Error(errors.join('\n'));
   console.log('Mobile UI smoke checks passed; synthetic-data screenshots created.');

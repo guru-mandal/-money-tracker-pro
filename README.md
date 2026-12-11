@@ -9,7 +9,7 @@ Offline-first personal finance tracker built with React, TypeScript, Vite and Ca
 - Bank, cash, wallet and credit-card summaries calculated from transactions
 - Custom income and expense categories
 - Transaction search, history filters and monthly summaries
-- Privacy amount masking and Android PIN / device-authentication app lock
+- Privacy amount masking and Android device screen-lock authentication
 - Local autosave with previous-snapshot recovery
 - Android finance ledger encrypted with AES-256-GCM using an Android Keystore key
 - Custom category edit/delete management
@@ -43,7 +43,7 @@ The GitHub Actions workflow type-checks, runs finance unit tests, builds Debug/R
 - On Android, the finance ledger is encrypted with AES-256-GCM. The encryption key is generated and kept in Android Keystore; only ciphertext is stored in WebView local storage. Existing plaintext app data is migrated automatically on first launch after this upgrade.
 - The Android encryption key is device-bound. Clearing app data or uninstalling the app can permanently remove the key. Export a JSON backup before device migration, app reset or uninstall. If the key is unavailable, the app fails closed and does not overwrite the saved ciphertext.
 - Browser preview does not have Android Keystore and continues to use browser local storage; do not use browser preview as secure production storage.
-- Android app-lock PIN/recovery hashes and the GitHub token are stored in Android Keystore-backed encrypted preferences. App-lock credentials are device-bound and are not included in JSON/Gist backups.
+- The app uses the phone’s existing Android screen lock (PIN, pattern or password); no separate app PIN or recovery setup is required. The GitHub token remains in Android Keystore-backed encrypted preferences. Device credentials never enter the app.
 - Bank, wallet, cash and card balances are derived from ledger entries.
 - GitHub Secret Gists are **unlisted, not private or end-to-end encrypted**. Anyone who obtains the Gist URL may be able to read its JSON contents. Do not store highly sensitive data there unless you separately encrypt the backup.
 - Browser preview stores backup credentials in browser local storage and is not equivalent to Android encrypted storage.

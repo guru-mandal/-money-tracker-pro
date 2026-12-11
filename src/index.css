@@ -364,3 +364,32 @@ html,body { background:var(--lux-bg); }
 .app-biometric-key{background:#234b3c;color:#b8f6d4}
 .app-unlock-button{background:linear-gradient(135deg,#d4ffde,#86e8b3);color:#143329;border-radius:17px}
 .app-setup-panel input,.app-recovery-input,.app-recovery-card,.app-recovery-sheet{background:#19262b;border-color:#d4f5e01c}
+
+/* Compact balance card deck; vertical page scrolling stays available during swipes. */
+.balance-month-row{display:flex;justify-content:flex-end;margin-bottom:-10px}
+.balance-carousel{min-width:0}
+.balance-slide{display:block;width:100%;text-align:left;touch-action:pan-y;min-height:205px;padding:18px 20px;}
+.balance-slide .lux-wallet-top span{min-width:0;overflow-wrap:anywhere}
+.balance-slide .lux-balance{font-size:clamp(27px,8vw,40px);margin-top:11px;line-height:1.06}
+.balance-slide .lux-wallet-bottom{margin-top:16px;padding-top:12px}
+.balance-slide-content{animation:balance-slide-in .24s ease-out}
+.balance-next-label{display:flex!important;align-items:center;gap:4px;white-space:nowrap;font-size:11px!important;text-transform:none;letter-spacing:0!important}
+.credit-slide{background:linear-gradient(135deg,#263f47,#14292d 75%);color:#e7fff5;border-color:#79b8a76b}
+.credit-slide .lux-wallet-art{color:#b0f5d21f}
+.credit-slide .lux-wallet-note{margin-top:10px}
+.credit-slide .lux-balance{margin-top:3px}
+.credit-slide-details{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:13px}
+.credit-slide-details span{font-size:10px;letter-spacing:.12em;font-weight:700;color:#a4c1c0;display:block}
+.credit-slide-details strong{font-size:16px;line-height:1.2;overflow-wrap:anywhere;display:block;margin-top:3px;font-weight:750}
+.credit-slide-meter{height:5px;border-radius:8px;overflow:hidden;background:#ffffff19;margin-top:12px}
+.credit-slide-meter span{display:block;height:100%;background:#a7f7cc;border-radius:8px}
+.credit-slide-foot{display:flex;justify-content:space-between;font-size:10px;color:#b7cccb;margin-top:5px}
+.balance-carousel-controls{display:flex;justify-content:space-between;align-items:center;padding:6px 4px 0}
+.balance-carousel-controls>button{width:34px;height:34px;border-radius:12px;display:grid;place-items:center;color:#b9edcf;background:#a7f7cc10}
+.balance-carousel-controls>button:disabled{opacity:.3}
+.balance-dots{display:flex;flex-wrap:wrap;justify-content:center;gap:5px;max-width:70%}
+.balance-dots button{height:20px;width:14px;position:relative}
+.balance-dots button::before{content:"";position:absolute;top:7px;left:4px;width:6px;height:6px;border-radius:6px;background:#657874}
+.balance-dots button.active{width:25px}
+.balance-dots button.active::before{width:21px;background:#a7f7cc;left:2px}
+@keyframes balance-slide-in{from{opacity:.4;transform:translateX(8px)}to{opacity:1;transform:translateX(0)}}

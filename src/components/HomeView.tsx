@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowDownLeft, ArrowUpRight, CreditCard, Wallet, Plus, TrendingUp, ChevronRight, Landmark, Banknote, Layers3, CalendarClock, ShieldCheck } from 'lucide-react';
+import { ArrowDownLeft, ArrowUpRight, CreditCard, Wallet, Plus, TrendingUp, ChevronRight, ChevronLeft, Landmark, Banknote, Layers3, CalendarClock, ShieldCheck } from 'lucide-react';
 import { CategoryItem, FinanceAccount, LoanRecord, Transaction } from '../types/finance';
 import { formatINR, formatMonthLabel, getCurrentMonthKey, shiftMonthKey } from '../utils/format';
 import { calculateMonthlyTotals } from '../utils/financeMath';
@@ -71,24 +71,47 @@ export const HomeView: React.FC<HomeViewProps> = ({
   }), [transactions]);
   const month = months.find(item => item.key === selectedMonth) ?? months[months.length - 1];
   const maxFlow = Math.max(1, ...months.flatMap(item => [item.credit, item.debit]));
-  const availableCredit = creditSummary.limit - creditSummary.used;
-  const overallUtilization = creditSummary.limit > 0 ? Math.max(0, (creditSummary.used / creditSummary.limit) * 100) : 0;
+
+  const [cardIndex, setCardIndex] = useState(0);
+  const cardCount = 2 + creditCards.length;
+  const currentIndex = Math.min(cardIndex, cardCount - 1);
+  const selectedCard = currentIndex >= 2 ? creditCards[currentIndex - 2] : null;
+  const limit = selectedCard ? selectedCard.creditLimit ?? 0 : creditSummary.limit;
+  const used = selectedCard ? accountBalances.creditCards[selectedCard.name] ?? selectedCard.openingBalance ?? 0 : creditSummary.used;
+  const available = limit - used;
+  const utilization = limit > 0 ? Math.max(0, used / limit * 100) : 0;
+  const gesture = useRef<{x:number;y:number}|null>(null);
+  const ignoreClick = useRef(0);
+  const go = (delta:number) => setCardIndex(i => Math.max(0,Math.min(cardCount-1,Math.min(i,cardCount-1)+delta)));
 
   return (
     <div className="lux-dashboard">
-      <section className="lux-intro">
-        <div><span className="lux-kicker"><span className="lux-status-dot"/> FINANCIAL OVERVIEW</span><h2>Your money.</h2><p>One place. Complete clarity.</p></div>
-        <button className="lux-month" type="button" onClick={onViewAllHistory}><CalendarClock size={14}/>{formatMonthLabel(getCurrentMonthKey())}<ChevronRight size={13}/></button>
-      </section>
-      <section className="lux-wallet-card" aria-label="Total liquid balance">
-        <div className="lux-wallet-art" aria-hidden="true"><svg viewBox="0 0 300 230" fill="none"><circle cx="220" cy="108" r="91" stroke="currentColor"/><circle cx="220" cy="108" r="69" stroke="currentColor"/><circle cx="220" cy="108" r="48" stroke="currentColor"/><path d="M93 230 300 22M120 230 300 49M147 230 300 76M174 230 300 103" stroke="currentColor"/></svg></div>
-        <div className="lux-wallet-top"><span><Wallet size={16}/> TOTAL BALANCE</span><Layers3 size={25}/></div>
-        <p className="lux-balance tabular-nums"><AnimatedBalance amount={totalBalance} masked={masked}/></p>
-        <p className="lux-wallet-note">Cash · Banks · Wallets</p>
-        <div className="lux-wallet-bottom">
-          <div><span>NET CASHFLOW THIS MONTH</span><strong>{formatINR(currentMonthNet, masked, true)}</strong></div>
-          <button type="button" onClick={onOpenAccounts} className="lux-card-action" aria-label="Manage accounts"><ChevronRight size={22}/></button>
-        </div>
+      <div className="balance-month-row"><button className="lux-month" type="button" onClick={onViewAllHistory}><CalendarClock size={14}/>{formatMonthLabel(getCurrentMonthKey()).replace(' ','-')}<ChevronRight size={13}/></button></div>
+      <section className="balance-carousel" aria-label="Balance and credit card carousel">
+        <button type="button" className={`lux-wallet-card balance-slide ${currentIndex ? 'credit-slide' : ''}`}
+          aria-label={currentIndex === 0 ? 'Total balance, tap to view credit card usage' : `${selectedCard?.name || 'Credit card usage'}, tap to view next card`}
+          onPointerDown={e=>{gesture.current={x:e.clientX,y:e.clientY};}}
+          onPointerCancel={()=>{gesture.current=null;}}
+          onPointerUp={e=>{const start=gesture.current;gesture.current=null;if(!start)return;const dx=e.clientX-start.x;const dy=e.clientY-start.y;if(Math.abs(dx)>42 && Math.abs(dx)>Math.abs(dy)*1.25){ignoreClick.current=Date.now()+350;go(dx<0?1:-1);}}}
+          onClick={()=>{if(Date.now()<ignoreClick.current)return;setCardIndex(i=>Math.min(i,cardCount-1)===cardCount-1?0:Math.min(i,cardCount-1)+1);}}
+          onKeyDown={e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();go(e.key==='ArrowLeft'?-1:1);}}}>
+          <div className="lux-wallet-art" aria-hidden="true"><svg viewBox="0 0 300 230" fill="none"><circle cx="220" cy="108" r="91" stroke="currentColor"/><circle cx="220" cy="108" r="69" stroke="currentColor"/><circle cx="220" cy="108" r="48" stroke="currentColor"/><path d="M93 230 300 22M120 230 300 49M147 230 300 76M174 230 300 103" stroke="currentColor"/></svg></div>
+          <div key={currentIndex} className="balance-slide-content">
+            {currentIndex===0 ? <>
+              <div className="lux-wallet-top"><span><Wallet size={16}/> TOTAL BALANCE</span><Layers3 size={23}/></div>
+              <p className="lux-balance tabular-nums"><AnimatedBalance amount={totalBalance} masked={masked}/></p>
+              <p className="lux-wallet-note">Cash · Banks · Wallets</p>
+              <div className="lux-wallet-bottom"><div><span>NET CASHFLOW THIS MONTH</span><strong>{formatINR(currentMonthNet, masked, true)}</strong></div><span className="balance-next-label">Card usage <ChevronRight size={16}/></span></div>
+            </> : <>
+              <div className="lux-wallet-top"><span><CreditCard size={17}/> {selectedCard ? selectedCard.name : 'CREDIT CARD USAGE'}</span><Layers3 size={23}/></div>
+              <p className="lux-wallet-note">Total credit limit</p><p className="lux-balance tabular-nums">{formatINR(limit,masked)}</p>
+              <div className="credit-slide-details"><div><span>USED</span><strong>{formatINR(used,masked)}</strong></div><div><span>AVAILABLE</span><strong>{formatINR(available,masked)}</strong></div></div>
+              <div className="credit-slide-meter"><span style={{width:masked?'0%':Math.min(100,utilization)+'%'}}/></div>
+              <div className="credit-slide-foot"><span>{masked?'••% used':Math.round(utilization)+'% used'}</span><span>{selectedCard?'Individual card':creditCards.length+' cards'}</span></div>
+            </>}
+          </div>
+        </button>
+        <div className="balance-carousel-controls"><button type="button" aria-label="Previous card" disabled={currentIndex===0} onClick={()=>go(-1)}><ChevronLeft size={17}/></button><div className="balance-dots">{Array.from({length:cardCount},(_,i)=><button type="button" key={i} aria-label={`Show card ${i+1}`} aria-current={i===currentIndex?'true':undefined} className={i===currentIndex?'active':''} onClick={()=>setCardIndex(i)}/>)}</div><button type="button" aria-label="Next card" disabled={currentIndex===cardCount-1} onClick={()=>go(1)}><ChevronRight size={17}/></button></div>
       </section>
       <section className="lux-quick-actions" aria-label="Quick actions">
         {([{label:'Income',Icon:ArrowDownLeft,action:onOpenIncome,tone:'income'},{label:'Expense',Icon:ArrowUpRight,action:onOpenExpense,tone:'expense'},{label:'Loan',Icon:Landmark,action:onOpenLoan,tone:'loan'},{label:'Accounts',Icon:Wallet,action:onOpenAccounts,tone:'accounts'}]).map(({label,Icon,action,tone})=><button key={label} type="button" onClick={action} className="lux-quick"><span className={`lux-quick-icon ${tone}`}><Icon size={23}/></span><span>{label}</span></button>)}
@@ -110,44 +133,6 @@ export const HomeView: React.FC<HomeViewProps> = ({
         <div className="lux-assets">
           {([{label:'Cash',Icon:Banknote,value:accountBalances.cashBalance},{label:'Banks',Icon:Landmark,value:Object.values(accountBalances.banks).reduce((a,b)=>a+b,0)},{label:'Wallets',Icon:Wallet,value:Object.values(accountBalances.wallets).reduce((a,b)=>a+b,0)}]).map(({label,Icon,value})=><div className="lux-asset-row" key={label}><span className="lux-asset-icon"><Icon size={19}/></span><span>{label}</span><strong>{formatINR(value,masked)}</strong></div>)}
         </div>
-      </section>
-
-      <section className="lux-panel">
-        <div className="lux-credit-summary">
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2"><CreditCard className="h-4 w-4 text-emerald-200" /><h2 className="text-base font-bold text-white">Credit Card Usage</h2></div>
-            <span className="rounded-full border border-white/10 bg-black/20 px-2 py-1 text-[9px] font-bold text-emerald-100">{creditCards.length} cards</span>
-          </div>
-          <div className="mt-3 grid grid-cols-3 gap-2">
-            <div className="min-w-0"><p className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">Total Limit</p><p className="mt-1 break-words text-sm font-extrabold tabular-nums text-white">{formatINR(creditSummary.limit, masked)}</p></div>
-            <div className="min-w-0"><p className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">Used Credit</p><p className="mt-1 break-words text-sm font-extrabold tabular-nums text-amber-200">{formatINR(creditSummary.used, masked)}</p></div>
-            <div className="min-w-0"><p className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">Available</p><p className="mt-1 break-words text-sm font-extrabold tabular-nums text-emerald-300">{formatINR(availableCredit, masked)}</p></div>
-          </div>
-          <div className="mt-3 flex items-center justify-between text-[10px] font-semibold text-slate-300"><span>Overall utilization</span><span className="tabular-nums">{masked ? '••%' : Math.round(overallUtilization) + '%'}</span></div>
-          <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-black/30"><div className={`h-full rounded-full bg-gradient-to-r from-emerald-400 via-emerald-300 to-teal-400 ${masked ? "" : "transition-[width] duration-300"}`} style={{ width: (masked ? 0 : Math.min(100, overallUtilization)) + '%' }} /></div>
-        </div>
-        {creditCards.length === 0 ? (
-          <div className="mt-2 rounded-2xl border border-dashed border-emerald-300/15 bg-black/10 px-3 py-4 text-center"><p className="text-xs text-slate-400">No credit cards configured</p><p className="mt-1 text-[10px] text-slate-500">Add a card from Account Setup to track its limit and usage.</p></div>
-        ) : (
-          <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-            {creditCards.map((card) => {
-              const used = accountBalances.creditCards[card.name] ?? card.openingBalance ?? 0;
-              const limit = card.creditLimit ?? 0;
-              const available = limit - used;
-              const utilization = limit > 0 ? Math.max(0, (used / limit) * 100) : (used > 0 ? 100 : 0);
-              const barColor = utilization < 50 ? '#4ade80' : utilization <= 80 ? '#fbbf24' : '#f87171';
-              return (
-                <div key={card.id} className="min-w-0 rounded-2xl border border-white/[.07] bg-[#111b16]/90 p-3 shadow-[inset_0_1px_0_rgba(255,255,255,.035)]">
-                  <p className="truncate text-[11px] font-bold text-slate-100" title={card.name}>{card.name}</p>
-                  <div className="mt-2 flex items-baseline justify-between gap-2"><span className="text-[9px] font-semibold uppercase tracking-wide text-slate-500">Available</span><span className="truncate text-[12px] font-extrabold tabular-nums text-[#4ade80]">{masked ? '₹••••••' : formatINR(available, false)}</span></div>
-                  <div className="mt-0.5 flex items-baseline justify-between gap-2"><span className="text-[9px] font-semibold uppercase tracking-wide text-slate-500">Used</span><span className="truncate text-[11px] font-bold tabular-nums text-amber-200">{formatINR(used, masked)}</span></div>
-                  <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/[.07]"><div className={`h-full rounded-full ${masked ? "" : "transition-[width] duration-300"}`} style={{ width: (masked ? 0 : Math.min(100, utilization)) + '%', backgroundColor: masked ? "transparent" : barColor }} /></div>
-                  <div className="mt-1 flex justify-between text-[9px] font-medium tabular-nums text-slate-500"><span>{masked ? '••% used' : Math.round(utilization) + '% used'}</span><span>{masked ? 'Limit hidden' : formatINR(limit, false)}</span></div>
-                </div>
-              );
-            })}
-          </div>
-        )}
       </section>
 
       <section className="lux-panel">

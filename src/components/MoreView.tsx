@@ -171,7 +171,7 @@ export const MoreView: React.FC<MoreViewProps> = (props) => {
       <div className="overflow-hidden rounded-2xl border border-white/[.07] bg-[#111b16]/90 divide-y divide-white/[.06]">
         <button type="button" onClick={() => setSheet('security')} className="flex min-h-[68px] w-full items-center gap-3 px-3.5 py-3 text-left">
           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-400/10 text-emerald-300"><LockKeyhole className="h-5 w-5"/></span>
-          <span className="min-w-0 flex-1"><strong className="block text-[12px] font-semibold text-slate-100">App Lock & 6-Digit PIN</strong><span className="mt-1 block text-[10px] text-emerald-300/80">Active • Biometric + Recovery Key</span></span><ChevronRight className="h-4 w-4 text-slate-500"/>
+          <span className="min-w-0 flex-1"><strong className="block text-[12px] font-semibold text-slate-100">Phone Screen Lock</strong><span className="mt-1 block text-[10px] text-emerald-300/80">Android PIN · Password · Pattern</span></span><ChevronRight className="h-4 w-4 text-slate-500"/>
         </button>
         <button type="button" onClick={() => setSheet('cloud')} className="flex min-h-[68px] w-full items-center gap-3 px-3.5 py-3 text-left">
           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-sky-400/10 text-sky-300"><Cloud className="h-5 w-5"/></span>
@@ -208,9 +208,9 @@ export const MoreView: React.FC<MoreViewProps> = (props) => {
         </div> : null}
         {sheet === 'cloud' || sheet === 'local' ? <CloudBackupPanel section={sheet === 'local' ? 'local' : 'cloud'} onBackupComplete={setLastCloudBackup} onPickImportFile={onPickImportFile} onExportJson={onExportJson} onImportJson={async raw => { const result = await onImportJson(raw); if (result.ok) { try { setLastCloudBackup(localStorage.getItem('money_tracker_last_cloud_backup') || ''); } catch { /* ignore */ } } return result; }} /> : null}
         {sheet === 'security' ? <div className="space-y-3">
-          <div className="flex items-center gap-3 rounded-2xl border border-emerald-300/20 bg-emerald-400/[.07] p-3"><span className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-400/10 text-emerald-300"><ShieldCheck className="h-5 w-5"/></span><div><p className="text-sm font-semibold text-white">PIN protection enabled</p><p className="mt-1 text-[10px] text-emerald-200">6-digit PIN · Android Keystore · Recovery key</p></div></div>
-          <p className="text-xs leading-5 text-slate-400">Your PIN and recovery factors are managed by the secure Android App Lock. To change a forgotten PIN, use “Forgot PIN?” on the lock screen and verify with biometrics or your recovery key plus security answer. The PIN itself is never displayed here.</p>
-          <div className="rounded-xl border border-white/10 bg-white/[.035] p-3"><p className="text-xs font-semibold text-slate-200">Security question & recovery</p><p className="mt-1 text-[10px] leading-4 text-slate-500">Your recovery answer and key are stored as secure verification data. Keep the recovery key offline and private.</p></div>
+          <div className="flex items-center gap-3 rounded-2xl border border-emerald-300/20 bg-emerald-400/[.07] p-3"><span className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-400/10 text-emerald-300"><ShieldCheck className="h-5 w-5"/></span><div><p className="text-sm font-semibold text-white">Phone screen lock protection</p><p className="mt-1 text-[10px] text-emerald-200">Android device credentials · Encrypted storage</p></div></div>
+          <p className="text-xs leading-5 text-slate-400">Money Tracker uses your existing Android screen lock. To change your PIN, password or pattern, use Android Settings. No separate app PIN is required.</p>
+          <div className="rounded-xl border border-white/10 bg-white/[.035] p-3"><p className="text-xs font-semibold text-slate-200">Device screen lock</p><p className="mt-1 text-[10px] leading-4 text-slate-500">Your phone verifies your screen lock directly. Money Tracker never receives or stores your device password.</p></div>
           <button type="button" onClick={closeSheet} className="min-h-11 w-full rounded-xl bg-emerald-400 text-xs font-bold text-[#0b110e]">Done</button>
         </div> : null}
       </section>
