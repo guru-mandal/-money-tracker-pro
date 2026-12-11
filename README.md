@@ -51,7 +51,7 @@ The GitHub Actions workflow type-checks, runs finance unit tests, builds Debug/R
 
 ## Installing the Debug APK after a package conflict
 
-CI Debug APKs now use `com.mandal.moneytracker.debug` and appear as **Money Tracker Debug**; release APKs retain `com.mandal.moneytracker`. The new Debug APK installs alongside the legacy app rather than replacing its data. If you already have records in the legacy app, export an Offline JSON Backup there and import it in the new app. Do not uninstall the legacy app before verifying the restore.
+Debug and release APKs use the original package ID `com.mandal.moneytracker` and appear as **Money Tracker**. Android permits an in-place update only if the APK is signed with the same signing key as the installed app. If the original key is unavailable, first export and verify an Offline JSON Backup (and retain a separate copy), then uninstall the old app, install the new APK and import the backup. Uninstalling deletes local data and device-bound encryption keys.
 
 CI reuses its debug signing key from an Actions cache and increments the APK version code on each workflow run. The cache is best-effort, scoped by branch and may be evicted; if the key changes, Android will not accept an in-place update. For reliable long-term Debug APK updates, configure the repository Actions secret `ANDROID_DEBUG_KEYSTORE_BASE64` once with a securely retained base64-encoded standard Android debug keystore (alias `androiddebugkey`, standard Android debug store/key password `android`). The secret overrides the cache and is not cached. If switching from a cached key, use the same key to preserve update compatibility. Never use a debug key for production releases.
 

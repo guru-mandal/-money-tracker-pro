@@ -30,10 +30,6 @@ android {
     }
 
     buildTypes {
-        debug {
-            // Keep CI/debug APKs separate from the installed production/legacy app.
-            applicationIdSuffix ".debug"
-        }
         release {
             if (releaseSigningEnabled) {
                 signingConfig signingConfigs.release
