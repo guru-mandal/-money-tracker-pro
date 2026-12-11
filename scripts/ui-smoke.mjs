@@ -25,15 +25,41 @@ try {
       {id:'income'+i,type:'income',amount:28000+i*4500,date,categoryId:'inc_salary',categoryName:'Salary',notes:'Monthly salary',paymentMethod:'Cash',createdAt:date},
       {id:'expense'+i,type:'expense',amount:14000+i*2100,date,categoryId:'exp_room_rent',categoryName:'Room Rent',notes:'Rent and essentials',paymentMethod:'Cash',createdAt:date},
     ]).reverse();
-    localStorage.setItem('money_tracker_v1_data',JSON.stringify({transactions,loans:[],customCategories:[],accounts:[{id:"bank1",name:"Demo Bank",type:"bank",openingBalance:5000,isPrimary:true},{id:"card1",name:"Demo Credit Card",type:"credit_card",openingBalance:1200,creditLimit:10000}],privacyMasked:false}));
+    transactions.unshift(
+      {id:'sbm',type:'expense',amount:345,date:months[3],categoryId:'exp_food',categoryName:'Food',notes:'SBM only purchase',paymentMethod:'Credit Card',creditCardName:'SBM Rupay Credit Card',createdAt:months[3]},
+      {id:'utkarsh',type:'expense',amount:567,date:months[3],categoryId:'exp_shopping',categoryName:'Shopping',notes:'Utkarsh only purchase',paymentMethod:'Credit Card',creditCardName:'Utkarsh Wish Credit Card',createdAt:months[3]}
+    );
+    localStorage.setItem('money_tracker_v1_data',JSON.stringify({transactions,loans:[],customCategories:[],accounts:[{id:"bank1",name:"Demo Bank",type:"bank",openingBalance:5000,isPrimary:true},{id:"wallet1",name:"PhonePe Wallet",type:"wallet",openingBalance:250},{id:"card1",name:"SBM Rupay Credit Card",type:"credit_card",openingBalance:1200,creditLimit:10000},{id:"card2",name:"Utkarsh Wish Credit Card",type:"credit_card",openingBalance:500,creditLimit:20000}],privacyMasked:false}));
   });
   await page.goto('http://money-tracker.test/');
   await page.getByRole('button',{name:'Total balance, tap to view credit card usage'}).waitFor();
   await page.locator('.balance-slide[data-active="true"] .lux-balance').waitFor();
   await page.screenshot({path:output+'/01-home.png',fullPage:true});
+  const dialog=page.getByRole('dialog');
+  const closeDetails=async()=>{await dialog.getByRole('button',{name:'Close card details'}).click();await dialog.waitFor({state:'hidden'});};
+  await page.getByRole('button',{name:'View account balances'}).click();
+  await dialog.getByText('Demo Bank',{exact:true}).waitFor();
+  await dialog.getByText('PhonePe Wallet',{exact:true}).waitFor();
+  await closeDetails();
   await page.getByRole('button',{name:'Total balance, tap to view credit card usage'}).click();
   await page.locator('.balance-slide[data-active="true"]').getByText('CREDIT CARD USAGE',{exact:true}).waitFor();
   await page.screenshot({path:output+'/07-card-usage.png'});
+  await page.getByRole('button',{name:'View combined credit card usage'}).click();
+  await dialog.getByText('SBM Rupay Credit Card',{exact:true}).waitFor();
+  await dialog.getByText('Utkarsh Wish Credit Card',{exact:true}).waitFor();
+  await dialog.getByText('Total spent (recorded purchases)',{exact:true}).waitFor();
+  await closeDetails();
+  await page.getByRole('button',{name:'Show card 3'}).click();
+  await page.getByRole('button',{name:'View SBM Rupay Credit Card transaction history'}).click();
+  await dialog.getByText('Food',{exact:true}).waitFor();
+  if(await dialog.getByText('Shopping',{exact:true}).count()) throw new Error('Wrong card in SBM history');
+  await closeDetails();
+  await page.getByRole('button',{name:'Show card 4'}).click();
+  await page.getByRole('button',{name:'View Utkarsh Wish Credit Card transaction history'}).click();
+  await dialog.getByText('Shopping',{exact:true}).waitFor();
+  if(await dialog.getByText('Food',{exact:true}).count()) throw new Error('Wrong card in Utkarsh history');
+  await closeDetails();
+  await page.getByRole('button',{name:'Show card 2'}).click();
   await page.emulateMedia({reducedMotion:'no-preference'});
   const settle = async () => {
     await page.waitForFunction(() => {
