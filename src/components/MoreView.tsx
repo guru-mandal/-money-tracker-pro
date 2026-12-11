@@ -137,7 +137,7 @@ export const MoreView: React.FC<MoreViewProps> = (props) => {
 
   return <div className="space-y-5 pb-2">
     <div className="flex items-end justify-between">
-      <div><p className="text-[10px] font-bold uppercase tracking-[.22em] text-emerald-300/80">Control centre</p><h2 className="mt-1 text-xl font-bold tracking-tight text-white">More</h2></div>
+      <div><p className="text-[10px] font-bold uppercase tracking-[.22em] text-emerald-300/80">Control centre</p><h2 className="mt-1 text-2xl font-extrabold tracking-tight text-white">More</h2></div>
       <span className="text-[10px] text-slate-500">{transactionCount} transactions · {loanCount} loans</span>
     </div>
 
@@ -190,7 +190,7 @@ export const MoreView: React.FC<MoreViewProps> = (props) => {
       {!confirmResetStep ? <button type="button" onClick={() => setConfirmResetStep(true)} className="flex min-h-10 w-full items-center justify-center gap-2 text-xs font-semibold text-rose-300"><RotateCcw className="h-4 w-4"/> Reset All Data</button> : <div className="space-y-3"><p className="text-xs text-rose-200">This permanently wipes transactions, loans, custom categories and custom accounts from this device.</p><div className="grid grid-cols-2 gap-2"><button type="button" onClick={() => setConfirmResetStep(false)} className="min-h-10 rounded-xl bg-white/[.07] text-xs text-slate-200">Cancel</button><button type="button" onClick={() => { onResetAll(); setConfirmResetStep(false); }} className="min-h-10 rounded-xl bg-rose-600 text-xs font-bold text-white">Confirm Reset</button></div></div>}
     </section>
 
-    {sheet ? <div className="fixed inset-0 z-[90] flex items-end justify-center bg-black/65 px-0 backdrop-blur-sm" onClick={closeSheet}>
+    {sheet ? <div className="premium-backdrop fixed inset-0 z-[90] flex items-end justify-center bg-black/65 px-0 backdrop-blur-sm" onClick={closeSheet}>
       <section role="dialog" aria-modal="true" className="safe-bottom max-h-[88dvh] w-full max-w-xl overflow-y-auto rounded-t-[28px] border border-emerald-300/15 bg-[#0d1711] p-4 pb-6 shadow-[0_-18px_60px_rgba(0,0,0,.55)]" onClick={e => e.stopPropagation()}>
         <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-white/20"/>
         <div className="mb-4 flex items-center justify-between"><div><p className="text-[10px] font-bold uppercase tracking-[.18em] text-emerald-300">{sheet === 'account' ? 'Accounts' : sheet === 'cloud' ? 'Cloud backup' : sheet === 'local' ? 'Local backup' : 'Device protection'}</p><h3 className="mt-1 text-lg font-bold text-white">{sheet === 'account' ? editingId ? 'Edit Account' : 'Add New Account' : sheet === 'cloud' ? 'GitHub Gist Backup' : sheet === 'local' ? 'Local JSON Backup' : 'App Lock & Security'}</h3></div><button type="button" onClick={closeSheet} aria-label="Close" className="flex h-9 w-9 items-center justify-center rounded-full bg-white/[.07] text-slate-300"><X className="h-4 w-4"/></button></div>

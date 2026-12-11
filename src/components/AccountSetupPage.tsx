@@ -127,7 +127,7 @@ export const AccountSetupPage: React.FC<Props> = ({ accounts, balances, masked =
     { id: 'credit_card', label: `Credit Cards (${counts.credit_card})` },
   ];
 
-  return <div className="fixed inset-0 z-[70] overflow-y-auto bg-[#0b110e] text-slate-100 safe-bottom">
+  return <div className="premium-overlay fixed inset-0 z-[70] overflow-y-auto bg-[#0b110e] text-slate-100 safe-bottom">
     <header className="sticky top-0 z-20 flex items-center gap-3 border-b border-white/[0.07] bg-[#0b110e]/95 px-4 pb-3 pt-[calc(env(safe-area-inset-top,0px)+10px)] backdrop-blur-xl">
       <button type="button" onClick={onBack} aria-label="Back" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/10 bg-[#111b16]"><ArrowLeft className="h-5 w-5" /></button>
       <div className="min-w-0 flex-1"><h1 className="text-[15px] font-bold text-white">Account Setup</h1><p className="text-[10px] text-slate-400">Set opening balances &amp; card limits</p></div>

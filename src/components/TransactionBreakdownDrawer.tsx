@@ -63,7 +63,7 @@ export const TransactionBreakdownDrawer: React.FC<TransactionBreakdownDrawerProp
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/70 backdrop-blur-sm">
+    <div className="premium-backdrop fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/70 backdrop-blur-sm">
       <div
         className="w-full sm:max-w-md bg-[#111b16] border-t sm:border border-emerald-400/20 rounded-t-3xl sm:rounded-3xl p-5 safe-bottom shadow-2xl max-h-[90vh] overflow-y-auto"
         onClick={(e) => e.stopPropagation()}

@@ -8,6 +8,7 @@ import {
   LayoutGrid,
   Plus,
   UserCircle2,
+  Wallet,
 } from 'lucide-react';
 import { AddLoanPage } from './components/AddLoanPage';
 import { AccountSetupPage } from './components/AccountSetupPage';
@@ -26,6 +27,11 @@ import {
   configureNativeStatusBar,
   subscribeAndroidBackButton,
 } from './utils/capacitorBridge';
+
+// Best-effort short tap feedback; unsupported WebViews simply skip it.
+function tapFeedback() {
+  try { if (typeof navigator.vibrate === 'function') navigator.vibrate(8); } catch { /* optional feedback */ }
+}
 
 const NAVIGATION_STORAGE_KEY = 'money-tracker.navigation.v1';
 type SavedNavigation = {
@@ -281,13 +287,11 @@ function FinanceApp() {
   }
 
   return (
-    <div className="min-h-screen bg-[#0b110e] text-slate-100 flex flex-col safe-top">
+    <div className="premium-shell min-h-screen text-slate-100 flex flex-col safe-top">
       {/* Slim Top Header */}
-      <header className="sticky top-0 z-30 h-13 px-4 bg-[#0b110e]/90 backdrop-blur-lg border-b border-emerald-400/12">
+      <header className="premium-header sticky top-0 z-30 h-16 px-4 backdrop-blur-lg">
         <div className="max-w-5xl mx-auto h-full flex items-center justify-between gap-4">
-          <h1 className="text-base sm:text-lg font-bold tracking-tight text-white whitespace-nowrap shrink-0">
-            Money Tracker
-          </h1>
+          <div className="flex items-center gap-2.5"><span className="premium-brand-icon"><Wallet size={20}/></span><div><h1 className="text-base font-extrabold tracking-tight text-white">Money Tracker</h1><p className="text-[10px] font-medium tracking-wide text-emerald-200/60">YOUR MONEY, IN FOCUS</p></div></div>
 
           <div className="flex items-center gap-1.5 shrink-0">
             <button
@@ -322,7 +326,7 @@ function FinanceApp() {
       </header>
 
       {/* Main Scrollable Content */}
-      <main className="flex-1 w-full max-w-5xl mx-auto px-4 pt-4 pb-28">
+      <main key={activeTab} className="premium-page flex-1 w-full max-w-5xl mx-auto px-4 pt-5 pb-28">
         {activeTab === 'home' ? (
           <HomeView
             totalBalance={store.totalBalance}
@@ -403,18 +407,20 @@ function FinanceApp() {
       {/* Pinned 5-Item Bottom Navigation Bar */}
       <nav
         aria-label="Primary navigation"
-        className="fixed bottom-0 left-0 right-0 z-40 bg-[#0d1611]/92 backdrop-blur-xl border-t border-emerald-400/15 safe-bottom"
+        className="premium-nav fixed bottom-0 left-0 right-0 z-40 backdrop-blur-xl safe-bottom"
       >
-        <div className="max-w-lg mx-auto h-16 px-2 grid grid-cols-5 items-center">
+        <div className="max-w-lg mx-auto h-[72px] px-3 grid grid-cols-5 items-center">
           {/* 1. Home */}
           <button
             type="button"
+            aria-current={activeTab === 'home' ? 'page' : undefined}
             onClick={() => {
+              tapFeedback();
               setQuickAddOpen(false);
               setActiveTab('home');
             }}
             className={`min-h-[48px] flex flex-col items-center justify-center gap-0.5 rounded-xl transition-colors ${
-              activeTab === 'home' ? 'text-emerald-400' : 'text-slate-400 hover:text-slate-200'
+              activeTab === 'home' ? 'premium-nav-active text-emerald-300' : 'text-slate-400 hover:text-slate-200'
             }`}
           >
             <Home className="w-5 h-5" />
@@ -424,12 +430,14 @@ function FinanceApp() {
           {/* 2. EMI */}
           <button
             type="button"
+            aria-current={activeTab === 'emi' ? 'page' : undefined}
             onClick={() => {
+              tapFeedback();
               setQuickAddOpen(false);
               setActiveTab('emi');
             }}
             className={`min-h-[48px] flex flex-col items-center justify-center gap-0.5 rounded-xl transition-colors ${
-              activeTab === 'emi' ? 'text-emerald-400' : 'text-slate-400 hover:text-slate-200'
+              activeTab === 'emi' ? 'premium-nav-active text-emerald-300' : 'text-slate-400 hover:text-slate-200'
             }`}
           >
             <CalendarClock className="w-5 h-5" />
@@ -441,8 +449,8 @@ function FinanceApp() {
             <button
               type="button"
               aria-label={quickAddOpen ? 'Close quick add' : 'Quick add transaction or loan'}
-              onClick={() => setQuickAddOpen((prev) => !prev)}
-              className={`-mt-5 w-13 h-13 rounded-full flex items-center justify-center shadow-lg transition-all duration-200 active:scale-95 border ${
+              onClick={() => { tapFeedback(); setQuickAddOpen((prev) => !prev); }}
+              className={`premium-add -mt-5 w-14 h-14 rounded-[21px] flex items-center justify-center shadow-lg transition-all duration-200 active:scale-95 border ${
                 quickAddOpen
                   ? 'bg-rose-500 text-white border-rose-300/40 rotate-45 shadow-rose-950/60'
                   : 'bg-emerald-400 text-[#0b110e] border-emerald-200/40 rotate-0 shadow-emerald-950/70'
@@ -455,12 +463,14 @@ function FinanceApp() {
           {/* 4. History */}
           <button
             type="button"
+            aria-current={activeTab === 'history' ? 'page' : undefined}
             onClick={() => {
+              tapFeedback();
               setQuickAddOpen(false);
               setActiveTab('history');
             }}
             className={`min-h-[48px] flex flex-col items-center justify-center gap-0.5 rounded-xl transition-colors ${
-              activeTab === 'history' ? 'text-emerald-400' : 'text-slate-400 hover:text-slate-200'
+              activeTab === 'history' ? 'premium-nav-active text-emerald-300' : 'text-slate-400 hover:text-slate-200'
             }`}
           >
             <History className="w-5 h-5" />
@@ -470,12 +480,14 @@ function FinanceApp() {
           {/* 5. More */}
           <button
             type="button"
+            aria-current={activeTab === 'more' ? 'page' : undefined}
             onClick={() => {
+              tapFeedback();
               setQuickAddOpen(false);
               setActiveTab('more');
             }}
             className={`min-h-[48px] flex flex-col items-center justify-center gap-0.5 rounded-xl transition-colors ${
-              activeTab === 'more' ? 'text-emerald-400' : 'text-slate-400 hover:text-slate-200'
+              activeTab === 'more' ? 'premium-nav-active text-emerald-300' : 'text-slate-400 hover:text-slate-200'
             }`}
           >
             <LayoutGrid className="w-5 h-5" />

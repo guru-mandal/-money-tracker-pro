@@ -60,7 +60,7 @@ export const LoanScheduleDrawer: React.FC<LoanScheduleDrawerProps> = ({
   const titlePrefix = loan.mode === 'new' ? 'Loan Received' : 'Existing Loan';
 
   return (
-    <div className="fixed inset-0 z-[1000] bg-[#0b110e] flex flex-col safe-top safe-bottom">
+    <div className="premium-overlay fixed inset-0 z-[1000] bg-[#0b110e] flex flex-col safe-top safe-bottom">
       {/* Glassmorphic Sticky Header */}
       <header className="shrink-0 bg-[#111b16]/95 backdrop-blur-xl border-b border-emerald-400/20 px-4 pt-3 pb-4 shadow-lg">
         <div className="max-w-2xl mx-auto">

@@ -73,7 +73,7 @@ export const EmiManagerView: React.FC<EmiManagerViewProps> = ({
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between gap-2">
-        <h2 className="text-lg font-bold text-white">EMI Manager</h2>
+        <h2 className="text-2xl font-extrabold tracking-tight text-white">EMI Manager</h2>
         <button
           type="button"
           onClick={onAddLoan}

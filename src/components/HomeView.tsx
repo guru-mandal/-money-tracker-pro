@@ -1,8 +1,34 @@
-import React, { useMemo } from 'react';
-import { CreditCard, Wallet } from 'lucide-react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { ArrowDownLeft, ArrowUpRight, CreditCard, Wallet, Plus, TrendingUp, ChevronRight } from 'lucide-react';
 import { CategoryItem, FinanceAccount, LoanRecord, Transaction } from '../types/finance';
-import { formatINR } from '../utils/format';
+import { formatINR, formatMonthLabel, getCurrentMonthKey, shiftMonthKey } from '../utils/format';
+import { calculateMonthlyTotals } from '../utils/financeMath';
 import { TransactionCard } from './TransactionCard';
+
+// Animate only visible values; a privacy toggle immediately removes the numeric text.
+function AnimatedBalance({ amount, masked }: { amount: number; masked: boolean }) {
+  const [display, setDisplay] = useState(0);
+  const lastDisplay = useRef(0);
+  useEffect(() => {
+    if (masked || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      lastDisplay.current = amount;
+      setDisplay(amount);
+      return;
+    }
+    let frame = 0;
+    const start = performance.now();
+    const from = lastDisplay.current;
+    const tick = (now: number) => {
+      const progress = Math.min(1, (now - start) / 650);
+      lastDisplay.current = from + (amount - from) * (1 - Math.pow(1 - progress, 3));
+      setDisplay(lastDisplay.current);
+      if (progress < 1) frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [amount, masked]);
+  return <span aria-label={formatINR(amount, masked)}>{formatINR(display, masked)}</span>;
+}
 
 interface HomeViewProps {
   totalBalance: number;
@@ -34,30 +60,60 @@ export const HomeView: React.FC<HomeViewProps> = ({
     const limit = card.creditLimit ?? 0;
     return { limit: summary.limit + limit, used: summary.used + used };
   }, { limit: 0, used: 0 }), [creditCards, accountBalances.creditCards]);
+  const [selectedMonth, setSelectedMonth] = useState(getCurrentMonthKey);
+  const months = useMemo(() => Array.from({ length: 4 }, (_, i) => {
+    const key = shiftMonthKey(getCurrentMonthKey(), i - 3);
+    return { key, ...calculateMonthlyTotals(transactions, key) };
+  }), [transactions]);
+  const month = months.find(item => item.key === selectedMonth) ?? months[months.length - 1];
+  const maxFlow = Math.max(1, ...months.flatMap(item => [item.credit, item.debit]));
   const availableCredit = creditSummary.limit - creditSummary.used;
   const overallUtilization = creditSummary.limit > 0 ? Math.max(0, (creditSummary.used / creditSummary.limit) * 100) : 0;
 
   return (
     <div className="space-y-5 pb-2">
-      <section className="hero-card overflow-hidden rounded-[28px] p-4 sm:p-5">
-        <div className="grid grid-cols-2 items-start gap-3">
-          <div className="min-w-0">
-            <p className="text-[10px] font-extrabold tracking-[.16em] text-emerald-200/75 uppercase">Total Balance</p>
-            <p className="mt-1.5 truncate text-[27px] sm:text-[32px] leading-none font-extrabold tracking-tight text-[#4ade80] tabular-nums">{formatINR(totalBalance, masked)}</p>
-            <p className="mt-1.5 text-[10px] font-medium text-slate-500">Cash · Banks · Wallets</p>
-          </div>
-          <div className="min-w-0 text-right">
-            <p className="text-[10px] font-extrabold tracking-[.16em] text-slate-400 uppercase">This Month</p>
-            <p className={"mt-1.5 truncate text-[21px] sm:text-[25px] leading-none font-bold tabular-nums " + (currentMonthNet >= 0 ? 'text-slate-100' : 'text-[#f87171]')}>{formatINR(currentMonthNet, masked, true)}</p>
-            <p className="mt-1.5 text-[10px] font-medium text-slate-500">Net cashflow</p>
+      <section className="premium-overview">
+        <div className="flex items-center justify-between gap-3 mb-3 px-0.5">
+          <div><p className="premium-eyebrow">PERSONAL FINANCE</p><h2 className="text-2xl font-extrabold tracking-tight text-white">Overview</h2></div>
+          <span className="premium-date">{formatMonthLabel(getCurrentMonthKey())}</span>
+        </div>
+        <div className="hero-card premium-hero rounded-[28px] p-5 relative overflow-hidden">
+          <div className="hero-orbit" aria-hidden="true" />
+          <div className="relative">
+            <div className="flex items-center justify-between">
+              <p className="premium-eyebrow text-emerald-200">TOTAL BALANCE</p>
+              <span className="grid h-10 w-10 place-items-center rounded-2xl bg-emerald-400/10 border border-emerald-300/20 text-emerald-200"><Wallet size={19}/></span>
+            </div>
+            <p className="mt-2 break-words text-[clamp(1.8rem,7.6vw,2.9rem)] leading-tight font-extrabold tracking-[-.055em] text-white tabular-nums"><AnimatedBalance amount={totalBalance} masked={masked}/></p>
+            <p className="mt-1 text-xs text-emerald-100/65">Cash · Banks · Wallets</p>
+            <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-emerald-200/15 pt-4">
+              <div><p className="text-[10px] font-semibold uppercase tracking-wider text-emerald-100/60">This month · Net cashflow</p><p className={`mt-1 text-lg font-bold tabular-nums ${masked || currentMonthNet >= 0 ? 'text-emerald-200' : 'text-rose-300'}`}>{formatINR(currentMonthNet, masked, true)}</p></div>
+              <button className="premium-action" type="button" onClick={onOpenQuickAdd}><Plus size={17}/> Add entry</button>
+            </div>
           </div>
         </div>
+      </section>
 
-        <div className="my-4 h-px bg-gradient-to-r from-transparent via-emerald-300/20 to-transparent" />
-        <div className="rounded-2xl border border-violet-300/15 bg-gradient-to-br from-[#21164a] via-[#151b3a] to-[#101b25] p-3.5 shadow-[inset_0_1px_0_rgba(255,255,255,.06)]">
+      <section className="glass-card rounded-[26px] p-4">
+        <div className="flex items-start justify-between gap-3"><div><p className="premium-eyebrow">YOUR CASHFLOW</p><h2 className="mt-1 text-lg font-bold">Monthly activity</h2></div><TrendingUp className="h-5 w-5 text-emerald-300"/></div>
+        <div className="mt-4 grid grid-cols-2 gap-2.5">
+          <div className="premium-stat"><ArrowDownLeft className="h-4 w-4 text-emerald-300"/><p className="text-xs text-slate-400">Money in</p><p className="break-words font-bold tabular-nums text-emerald-200">{formatINR(month.credit, masked)}</p></div>
+          <div className="premium-stat"><ArrowUpRight className="h-4 w-4 text-rose-300"/><p className="text-xs text-slate-400">Money out</p><p className="break-words font-bold tabular-nums text-rose-200">{formatINR(month.debit, masked)}</p></div>
+        </div>
+        {masked ? <p className="mt-4 py-5 text-center text-xs text-slate-400">Cashflow chart hidden by privacy mode.</p> : <div className="mt-5 grid grid-cols-4 gap-2" aria-label="Monthly money in and money out">
+          {months.map(item => <button key={item.key} type="button" aria-pressed={item.key === month.key} aria-label={`${formatMonthLabel(item.key)}: money in ${formatINR(item.credit)}, money out ${formatINR(item.debit)}`} onClick={() => setSelectedMonth(item.key)} className={`premium-chart-column ${item.key === month.key ? 'selected' : ''}`}>
+            <div className="flex h-24 items-end justify-center gap-1.5"><span className="premium-bar bg-emerald-400" style={{height: `${item.credit / maxFlow * 100}%`}}/><span className="premium-bar bg-rose-400/80" style={{height: `${item.debit / maxFlow * 100}%`}}/></div>
+            <p className="mt-2 text-[11px] font-semibold">{formatMonthLabel(item.key).split(' ')[0]}</p>
+          </button>)}
+        </div>}
+        <p className="mt-3 text-[10px] leading-relaxed text-slate-400">{formatMonthLabel(month.key)} · Includes loan receipts; excludes credit card repayments to avoid double counting.</p>
+      </section>
+
+      <section className="glass-card overflow-hidden rounded-[26px] p-4">
+        <div className="rounded-2xl border border-emerald-300/15 bg-gradient-to-br from-[#16382d] via-[#12251f] to-[#101b25] p-3.5 shadow-[inset_0_1px_0_rgba(255,255,255,.06)]">
           <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2"><CreditCard className="h-4 w-4 text-violet-200" /><h2 className="text-[11px] font-extrabold tracking-[.12em] text-violet-100 uppercase">Credit Card Usage</h2></div>
-            <span className="rounded-full border border-white/10 bg-black/20 px-2 py-1 text-[9px] font-bold text-violet-100">{creditCards.length} cards</span>
+            <div className="flex items-center gap-2"><CreditCard className="h-4 w-4 text-emerald-200" /><h2 className="text-[11px] font-extrabold tracking-[.12em] text-emerald-100 uppercase">Credit Card Usage</h2></div>
+            <span className="rounded-full border border-white/10 bg-black/20 px-2 py-1 text-[9px] font-bold text-emerald-100">{creditCards.length} cards</span>
           </div>
           <div className="mt-3 grid grid-cols-3 gap-2">
             <div className="min-w-0"><p className="text-[9px] font-semibold uppercase tracking-wide text-slate-400">Total Limit</p><p className="mt-1 truncate text-[13px] font-extrabold tabular-nums text-white">{formatINR(creditSummary.limit, masked)}</p></div>
@@ -65,7 +121,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
             <div className="min-w-0"><p className="text-[9px] font-semibold uppercase tracking-wide text-slate-400">Available</p><p className="mt-1 truncate text-[13px] font-extrabold tabular-nums text-emerald-300">{formatINR(availableCredit, masked)}</p></div>
           </div>
           <div className="mt-3 flex items-center justify-between text-[10px] font-semibold text-slate-300"><span>Overall utilization</span><span className="tabular-nums">{masked ? '••%' : Math.round(overallUtilization) + '%'}</span></div>
-          <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-black/30"><div className="h-full rounded-full bg-gradient-to-r from-emerald-400 via-cyan-400 to-violet-400 transition-[width] duration-300" style={{ width: Math.min(100, overallUtilization) + '%' }} /></div>
+          <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-black/30"><div className={`h-full rounded-full bg-gradient-to-r from-emerald-400 via-emerald-300 to-teal-400 ${masked ? "" : "transition-[width] duration-300"}`} style={{ width: (masked ? 0 : Math.min(100, overallUtilization)) + '%' }} /></div>
         </div>
         {creditCards.length === 0 ? (
           <div className="mt-2 rounded-2xl border border-dashed border-emerald-300/15 bg-black/10 px-3 py-4 text-center"><p className="text-xs text-slate-400">No credit cards configured</p><p className="mt-1 text-[10px] text-slate-500">Add a card from Account Setup to track its limit and usage.</p></div>
@@ -82,7 +138,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                   <p className="truncate text-[11px] font-bold text-slate-100" title={card.name}>{card.name}</p>
                   <div className="mt-2 flex items-baseline justify-between gap-2"><span className="text-[9px] font-semibold uppercase tracking-wide text-slate-500">Available</span><span className="truncate text-[12px] font-extrabold tabular-nums text-[#4ade80]">{masked ? '₹••••••' : formatINR(available, false)}</span></div>
                   <div className="mt-0.5 flex items-baseline justify-between gap-2"><span className="text-[9px] font-semibold uppercase tracking-wide text-slate-500">Used</span><span className="truncate text-[11px] font-bold tabular-nums text-amber-200">{formatINR(used, masked)}</span></div>
-                  <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/[.07]"><div className="h-full rounded-full transition-[width] duration-300" style={{ width: Math.min(100, utilization) + '%', backgroundColor: barColor }} /></div>
+                  <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/[.07]"><div className={`h-full rounded-full ${masked ? "" : "transition-[width] duration-300"}`} style={{ width: (masked ? 0 : Math.min(100, utilization)) + '%', backgroundColor: masked ? "transparent" : barColor }} /></div>
                   <div className="mt-1 flex justify-between text-[9px] font-medium tabular-nums text-slate-500"><span>{masked ? '••% used' : Math.round(utilization) + '% used'}</span><span>{masked ? 'Limit hidden' : formatINR(limit, false)}</span></div>
                 </div>
               );
@@ -94,7 +150,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
       <section className="space-y-3">
         <div className="flex items-center justify-between gap-3 px-0.5">
           <div><h2 className="text-[16px] font-extrabold tracking-tight text-white">Recent Transactions</h2><p className="mt-0.5 text-[10px] text-slate-500">Your latest activity</p></div>
-          <button type="button" onClick={onViewAllHistory} className="inline-flex min-h-9 shrink-0 items-center gap-1 rounded-full px-2.5 text-[11px] font-bold text-[#4ade80] hover:bg-emerald-400/10">View All <span aria-hidden="true">→</span></button>
+          <button type="button" onClick={onViewAllHistory} className="inline-flex min-h-9 shrink-0 items-center gap-1 rounded-full px-2.5 text-[11px] font-bold text-[#4ade80] hover:bg-emerald-400/10">View All <ChevronRight size={15}/></button>
         </div>
         {recentTransactions.length === 0 ? (
           <div className="glass-card rounded-3xl p-7 text-center">

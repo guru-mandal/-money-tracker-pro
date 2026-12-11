@@ -74,7 +74,7 @@ export const CustomCategoryManager: React.FC<Props> = ({ categories, onUpdate, o
         </div>
       ))}
       {editing ? (
-        <div className="fixed inset-0 z-[70] flex items-end justify-center bg-black/75 p-0 sm:items-center sm:p-4">
+        <div className="premium-backdrop fixed inset-0 z-[70] flex items-end justify-center bg-black/75 p-0 sm:items-center sm:p-4">
           <form onSubmit={save} className="w-full max-w-md space-y-4 rounded-t-3xl border border-emerald-400/20 bg-[#111b16] p-5 safe-bottom sm:rounded-3xl">
             <div className="flex items-center justify-between">
               <h4 className="text-sm font-bold text-white">Edit Custom Category</h4>

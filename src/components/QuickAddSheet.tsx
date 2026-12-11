@@ -20,7 +20,7 @@ export const QuickAddSheet: React.FC<QuickAddSheetProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-40 flex items-end justify-center bg-black/65 backdrop-blur-sm"
+      className="premium-backdrop fixed inset-0 z-40 flex items-end justify-center bg-black/65 backdrop-blur-sm"
       onClick={onClose}
     >
       <div

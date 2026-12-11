@@ -225,7 +225,7 @@ export const AddTransactionPage: React.FC<AddTransactionPageProps> = ({
   }
 
   return (
-    <div className="fixed inset-0 z-[9999] bg-[#0b110e] flex flex-col safe-top safe-bottom">
+    <div className="premium-overlay fixed inset-0 z-[9999] bg-[#0b110e] flex flex-col safe-top safe-bottom">
       {/* Header */}
       <header className="shrink-0 h-14 px-4 border-b border-emerald-400/15 bg-[#0b110e]/95 backdrop-blur-md flex items-center justify-between gap-3">
         <button

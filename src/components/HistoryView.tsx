@@ -65,7 +65,7 @@ export const HistoryView: React.FC<HistoryViewProps> = ({ transactions, categori
 
   const activeMonthRefCallback = (node: HTMLButtonElement | null) => { activeMonthRef.current = node; };
   useEffect(() => {
-    activeMonthRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+    activeMonthRef.current?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'nearest', inline: 'center' });
   }, [selectedMonth]);
 
   const activityMonths = useMemo(() => new Set(transactions.map(tx => getMonthKeyFromISO(tx.date))), [transactions]);
@@ -88,7 +88,7 @@ export const HistoryView: React.FC<HistoryViewProps> = ({ transactions, categori
 
   return <div className="space-y-3">
     <div className="flex items-center justify-between gap-2 pt-1">
-      <div className="min-w-0"><h2 className="text-[17px] font-extrabold tracking-tight text-white">Transaction History</h2><p className="text-[10px] text-slate-500">Monthly activity &amp; cashflow</p></div>
+      <div className="min-w-0"><h2 className="text-2xl font-extrabold tracking-tight text-white">Transaction History</h2><p className="text-[10px] text-slate-500">Monthly activity &amp; cashflow</p></div>
       <div className="flex shrink-0 items-center gap-0.5 rounded-full border border-emerald-400/15 bg-[#111b16] p-1 shadow-[inset_0_1px_0_rgba(255,255,255,.04)]">
         <button type="button" aria-label="Previous month" onClick={() => changeMonth(-1)} className="grid h-8 w-8 place-items-center rounded-full text-slate-300 active:bg-white/10"><ChevronLeft className="h-4 w-4" /></button>
         <span className="min-w-[72px] text-center text-[11px] font-bold tabular-nums text-emerald-300">{formatMonthLabel(selectedMonth)}</span>
@@ -102,11 +102,11 @@ export const HistoryView: React.FC<HistoryViewProps> = ({ transactions, categori
       </button>)}
     </div>
 
-    <section className="grid grid-cols-4 gap-1.5 rounded-2xl border border-emerald-400/15 bg-[radial-gradient(ellipse_at_top_right,rgba(74,222,128,.08),transparent_60%),#111b16] p-2.5 shadow-[inset_0_1px_0_rgba(255,255,255,.035)]">
-      <div className="min-w-0"><p className="text-[8px] font-bold tracking-[.1em] text-slate-500">ENTRIES</p><p className="mt-1 truncate text-[13px] font-extrabold tabular-nums text-white">{filtered.length}</p></div>
-      <div className="min-w-0"><p className="text-[8px] font-bold tracking-[.1em] text-slate-500">CREDIT</p><p className="mt-1 truncate text-[11px] font-extrabold tabular-nums text-[#4ade80]">{formatINR(totals.credit, masked)}</p></div>
-      <div className="min-w-0"><p className="text-[8px] font-bold tracking-[.1em] text-slate-500">DEBIT</p><p className="mt-1 truncate text-[11px] font-extrabold tabular-nums text-[#f87171]">{formatINR(totals.debit, masked)}</p></div>
-      <div className="min-w-0"><p className="text-[8px] font-bold tracking-[.1em] text-slate-500">NET</p><p className={`mt-1 truncate text-[11px] font-extrabold tabular-nums ${totals.net >= 0 ? 'text-[#4ade80]' : 'text-[#f87171]'}`}>{masked ? '₹••••••' : formatINR(totals.net, false, true)}</p></div>
+    <section className="grid grid-cols-2 sm:grid-cols-4 gap-3 rounded-3xl border border-emerald-400/15 bg-[radial-gradient(ellipse_at_top_right,rgba(74,222,128,.08),transparent_60%),#111b16] p-2.5 shadow-[inset_0_1px_0_rgba(255,255,255,.035)]">
+      <div className="min-w-0"><p className="text-[10px] font-bold tracking-[.1em] text-slate-500">ENTRIES</p><p className="mt-1 truncate text-[13px] font-extrabold tabular-nums text-white">{filtered.length}</p></div>
+      <div className="min-w-0"><p className="text-[10px] font-bold tracking-[.1em] text-slate-500">CREDIT</p><p className="mt-1 break-words text-base font-extrabold tabular-nums text-[#4ade80]">{formatINR(totals.credit, masked)}</p></div>
+      <div className="min-w-0"><p className="text-[10px] font-bold tracking-[.1em] text-slate-500">DEBIT</p><p className="mt-1 break-words text-base font-extrabold tabular-nums text-[#f87171]">{formatINR(totals.debit, masked)}</p></div>
+      <div className="min-w-0"><p className="text-[10px] font-bold tracking-[.1em] text-slate-500">NET</p><p className={`mt-1 break-words text-base font-extrabold tabular-nums ${totals.net >= 0 ? 'text-[#4ade80]' : 'text-[#f87171]'}`}>{masked ? '₹••••••' : formatINR(totals.net, false, true)}</p></div>
     </section>
 
     <div className="relative">

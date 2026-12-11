@@ -56,7 +56,7 @@ export const TransactionCard: React.FC<TransactionCardProps> = ({
     <button
       type="button"
       onClick={() => onSelect(transaction)}
-      className={"w-full text-left glass-card rounded-2xl transition-transform duration-150 active:scale-[0.985] hover:border-emerald-400/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/60 " + (compact ? "p-3" : "p-3.5")}
+      className={"premium-transaction w-full text-left glass-card rounded-2xl transition-transform duration-150 active:scale-[0.985] hover:border-emerald-400/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/60 " + (compact ? "p-3" : "p-3.5")}
     >
       <div className="flex items-start gap-3">
         <div
