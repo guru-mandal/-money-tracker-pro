@@ -115,7 +115,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
           }}
           onPointerUp={e=>endDrag(e)}
           onPointerCancel={e=>endDrag(e,true)}
-          onLostPointerCapture={e=>endDrag(e,true)}>
+          onLostPointerCapture={e=>{if(e.target===e.currentTarget)endDrag(e,true);}}>
           <div className={`balance-track ${dragging?'dragging':''}`}
             style={{transform:`translate3d(calc(-${currentIndex*100}% - ${currentIndex*10}px + ${dragOffset}px),0,0)`}}>
             {Array.from({length:cardCount},(_,index)=>{
