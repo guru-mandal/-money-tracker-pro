@@ -364,6 +364,7 @@ function FinanceApp() {
             masked={store.privacyMasked}
             onSelectTransaction={(tx) => setSelectedTx(tx)}
             onAddEntry={() => setQuickAddOpen(true)}
+            onSelectLoan={(loanId) => setActiveLoanId(loanId)}
           />
         ) : null}
 

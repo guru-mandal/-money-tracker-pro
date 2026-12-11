@@ -173,6 +173,53 @@ try {
   if (await page.evaluate(()=>document.documentElement.scrollWidth > innerWidth + 1)) throw new Error('Horizontal overflow on narrow phone');
   if (errors.length) throw new Error(errors.join('\n'));
 
+  // EMI-only running loan: cancel first, then confirm; no disbursement transaction.
+  await page.setViewportSize({width:390,height:844});
+  const beforeLoans=await page.evaluate(()=>JSON.parse(localStorage.getItem('money_tracker_v1_data')).transactions.length);
+  await page.getByRole('button',{name:'Loan',exact:true}).click();
+  await page.getByRole('heading',{name:'Add Loan',exact:true}).waitFor();
+  if(await page.getByRole('button',{name:'Existing / Running Loan',exact:true}).count()) throw new Error('Old loan switcher still present');
+  const due=await page.evaluate(()=>{const d=new Date();d.setDate(d.getDate()+15);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');});
+  await page.getByRole('spinbutton',{name:'Monthly EMI',exact:true}).fill('1800');
+  await page.getByLabel('First EMI Date').fill(due);
+  await page.getByRole('button',{name:'Save Loan & Schedule',exact:true}).click();
+  const confirm=page.getByRole('dialog',{name:'Add running loan?'});
+  await confirm.waitFor();
+  await confirm.getByRole('button',{name:'Cancel',exact:true}).click();
+  await page.getByRole('heading',{name:'Add Loan',exact:true}).waitFor();
+  await page.getByRole('button',{name:'Save Loan & Schedule',exact:true}).click();
+  await confirm.getByRole('button',{name:'Add anyway'}).click();
+  await page.getByRole('button',{name:'Close schedule'}).waitFor();
+  await page.getByText(/Due in 15 days/).last().waitFor();
+  await page.getByRole('button',{name:'Close schedule'}).click();
+  await page.getByRole('heading',{name:'EMI Manager'}).waitFor();
+  await page.getByText(/Upcoming · Due in 15 days/).waitFor();
+  await page.waitForFunction(()=>JSON.parse(localStorage.getItem('money_tracker_v1_data')).loans.length===1);
+  const afterLoan=await page.evaluate(()=>JSON.parse(localStorage.getItem('money_tracker_v1_data')));
+  if(afterLoan.transactions.length!==beforeLoans || afterLoan.loans[0].mode!=='existing' || afterLoan.loans[0].installments.length!==1 || afterLoan.loans[0].receivedAmount!==0) throw new Error('Running loan incorrectly changed cash ledger');
+  await page.getByRole('button',{name:'History',exact:true}).click();
+  await page.getByRole('button',{name:'Loans',exact:true}).click();
+  await page.getByRole('region',{name:'Loan history'}).getByText('Running Loan',{exact:true}).waitFor();
+  await page.getByRole('region',{name:'Loan history'}).getByText(/Due in 15 days/).waitFor();
+  await page.getByRole('button',{name:'Home',exact:true}).click();
+
+  // Complete new loan still credits the selected receipt account exactly once.
+  await page.getByRole('button',{name:'Loan',exact:true}).click();
+  await page.getByRole('heading',{name:'Add Loan',exact:true}).waitFor();
+  await page.getByPlaceholder('e.g., HDFC Personal Loan, Navi, Bike EMI').fill('Test new loan');
+  await page.getByRole('spinbutton',{name:'Loan Amount',exact:true}).fill('2000');
+  await page.getByRole('spinbutton',{name:'Received Amount',exact:true}).fill('2000');
+  await page.locator('form select').first().selectOption('Cash');
+  await page.getByRole('spinbutton',{name:'Monthly EMI',exact:true}).fill('2100');
+  await page.getByLabel('First EMI Date').fill(due);
+  await page.getByRole('button',{name:'Save Loan & Schedule',exact:true}).click();
+  await page.getByRole('button',{name:'Close schedule'}).waitFor();
+  await page.getByRole('button',{name:'Close schedule'}).click();
+  await page.waitForFunction(()=>JSON.parse(localStorage.getItem('money_tracker_v1_data')).loans.length===2);
+  const newLoanState=await page.evaluate(()=>JSON.parse(localStorage.getItem('money_tracker_v1_data')));
+  if(newLoanState.transactions.length!==beforeLoans+1 || newLoanState.loans[0].mode!=='new' || newLoanState.transactions[0].type!=='loan_received' || newLoanState.transactions[0].amount!==2000) throw new Error('New loan credit regression');
+  await page.getByRole('button',{name:'Home',exact:true}).click();
+
   // Simulate Android native bridge credentials without asking for actual credentials.
   await page.addInitScript(()=>{
     window.androidBridge={};

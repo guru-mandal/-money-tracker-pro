@@ -2,7 +2,6 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, Calendar, Check, Info, Pencil } from 'lucide-react';
 import {
   FinanceAccount,
-  LoanMode,
   RECEIVED_METHODS,
   ReceivedMethod,
 } from '../types/finance';
@@ -23,16 +22,14 @@ interface DraftInstallment {
 
 export const AddLoanPage: React.FC<AddLoanPageProps> = ({ accounts, onSave, onBack }) => {
   const bankAccounts = accounts.filter((account) => account.type === 'bank').map((account) => account.name);
-  const [mode, setMode] = useState<LoanMode>('new');
   const [name, setName] = useState('');
   const [loanAmount, setLoanAmount] = useState('');
   const [receivedAmount, setReceivedAmount] = useState('');
-  const [receivedAmountTouched, setReceivedAmountTouched] = useState(false);
   const [receivedMethod, setReceivedMethod] = useState<ReceivedMethod | ''>('');
   const [creditedBank, setCreditedBank] = useState('');
 
   const [monthlyEmi, setMonthlyEmi] = useState('');
-  const [totalInstallments, setTotalInstallments] = useState('6');
+  const [totalInstallments, setTotalInstallments] = useState('1');
   const [firstEmiDate, setFirstEmiDate] = useState(getTodayISO());
 
   const [draftInstallments, setDraftInstallments] = useState<DraftInstallment[]>([]);
@@ -40,13 +37,7 @@ export const AddLoanPage: React.FC<AddLoanPageProps> = ({ accounts, onSave, onBa
   const [editDate, setEditDate] = useState('');
   const [editAmount, setEditAmount] = useState('');
   const [error, setError] = useState('');
-
-  // Mirror loanAmount into receivedAmount until manually edited
-  useEffect(() => {
-    if (!receivedAmountTouched) {
-      setReceivedAmount(loanAmount);
-    }
-  }, [loanAmount, receivedAmountTouched]);
+  const [confirmation, setConfirmation] = useState<AddLoanInput | null>(null);
 
   // Live schedule regeneration when base EMI inputs change
   useEffect(() => {
@@ -119,52 +110,35 @@ export const AddLoanPage: React.FC<AddLoanPageProps> = ({ accounts, onSave, onBa
 
   const handleSubmit = (e?: React.FormEvent) => {
     if (e) e.preventDefault();
-    if (!name.trim()) {
-      setError('Please enter a Loan Name or Lender.');
-      return;
+    const principal = Number(loanAmount || 0);
+    const recAmt = Number(receivedAmount || 0);
+    if (!Number.isFinite(principal) || principal < 0 || !Number.isFinite(recAmt) || recAmt < 0) {
+      setError('Enter valid non-negative loan amounts.'); return;
     }
-    const principal = parseFloat(loanAmount) || 0;
-    if (principal <= 0) {
-      setError('Enter a valid Loan Amount greater than ₹0.');
-      return;
+    const count = Number(totalInstallments);
+    if (!Number.isInteger(count) || count < 1 || count > 120) {
+      setError('Total installments must be between 1 and 120.'); return;
     }
-    const count = Math.floor(Number(totalInstallments) || 0);
-    if (count <= 0 || count > 120) {
-      setError('Total installments must be between 1 and 120.');
-      return;
+    const emiVal = Number(monthlyEmi);
+    if (!Number.isFinite(emiVal) || emiVal <= 0 || !firstEmiDate || draftInstallments.length !== count ||
+        draftInstallments.some(d=>!d.dueDate || !Number.isFinite(d.amount) || d.amount<=0)) {
+      setError('Enter a valid EMI amount and date for each installment.'); return;
     }
-    const emiVal = parseFloat(monthlyEmi) || 0;
-    if (emiVal <= 0 && draftInstallments.every((d) => d.amount <= 0)) {
-      setError('Enter a valid Monthly EMI amount.');
-      return;
-    }
-    const recAmt = mode === 'new' ? parseFloat(receivedAmount) || 0 : 0;
-    if (mode === 'new' && !receivedMethod) {
-      setError('Select how the loan amount was received.');
-      return;
-    }
-    if (mode === 'new' && receivedMethod !== 'Cash' && !creditedBank) {
-      setError('Select the bank account where the loan amount was credited.');
-      return;
-    }
-    if (mode === 'new' && recAmt <= 0) {
-      setError('Enter a valid Received Amount for a new loan.');
-      return;
-    }
-
-    onSave({
-      mode,
-      name: name.trim(),
+    const complete = principal > 0 && recAmt > 0 && !!receivedMethod && (receivedMethod === 'Cash' || bankAccounts.includes(creditedBank));
+    const input: AddLoanInput = {
+      mode: complete ? 'new' : 'existing',
+      name: name.trim() || (complete ? 'Loan' : 'Running Loan'),
       loanAmount: principal,
-      receivedAmount: recAmt,
-      receivedMethod: mode === 'new' ? receivedMethod || undefined : undefined,
-      creditedBank:
-        mode === 'new' && receivedMethod !== 'Cash' ? creditedBank || undefined : undefined,
+      receivedAmount: complete ? recAmt : 0,
+      receivedMethod: complete ? receivedMethod || undefined : undefined,
+      creditedBank: complete && receivedMethod !== 'Cash' ? creditedBank : undefined,
       monthlyEmi: emiVal,
       totalInstallments: count,
-      firstEmiDate: firstEmiDate || getTodayISO(),
+      firstEmiDate,
       installments: draftInstallments,
-    });
+    };
+    if (!complete) { setConfirmation(input); return; }
+    onSave(input);
   };
 
   return (
@@ -180,7 +154,7 @@ export const AddLoanPage: React.FC<AddLoanPageProps> = ({ accounts, onSave, onBa
           <ArrowLeft className="w-5 h-5" />
         </button>
 
-        <h1 className="text-base font-bold text-white">Add Loan / EMI</h1>
+        <h1 className="text-base font-bold text-white">Add Loan</h1>
 
         <button
           type="button"
@@ -197,46 +171,10 @@ export const AddLoanPage: React.FC<AddLoanPageProps> = ({ accounts, onSave, onBa
         className="flex-1 overflow-y-auto px-4 py-4 pb-24"
       >
         <div className="max-w-2xl mx-auto space-y-4">
-          {/* Top Segmented Toggle */}
-          <div className="grid grid-cols-2 gap-1.5 p-1 rounded-2xl bg-[#19262b] border border-emerald-400/15">
-            <button
-              type="button"
-              onClick={() => {
-                setMode('new');
-                setError('');
-              }}
-              className={`min-h-[44px] px-2 rounded-xl text-xs font-bold transition-colors ${
-                mode === 'new'
-                  ? 'bg-emerald-400 text-[#0b110e]'
-                  : 'text-slate-400 hover:text-slate-200'
-              }`}
-            >
-              New Loan (Add to Balance)
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setMode('existing');
-                setError('');
-              }}
-              className={`min-h-[44px] px-2 rounded-xl text-xs font-bold transition-colors ${
-                mode === 'existing'
-                  ? 'bg-blue-400 text-[#0b110e]'
-                  : 'text-slate-400 hover:text-slate-200'
-              }`}
-            >
-              Existing / Running Loan
-            </button>
+          <div className="rounded-2xl bg-blue-500/[0.09] border border-blue-400/25 p-3.5 flex items-start gap-2.5 text-xs text-blue-200 leading-relaxed">
+            <Info className="w-4 h-4 text-blue-300 shrink-0 mt-0.5" />
+            <span>For a new loan, fill the received details to add funds to your balance. For a running loan, leave them blank and enter the next EMI amount and date. Only the confirmed schedule will be tracked.</span>
           </div>
-
-          {mode === 'existing' ? (
-            <div className="rounded-2xl bg-blue-500/[0.09] border border-blue-400/25 p-3.5 flex items-start gap-2.5 text-xs text-blue-200 leading-relaxed">
-              <Info className="w-4 h-4 text-blue-300 shrink-0 mt-0.5" />
-              <span>
-                <strong className="text-white">₹0</strong> will be added to your Total Balance. Only upcoming EMIs are tracked and deducted from your balance when marked Paid.
-              </span>
-            </div>
-          ) : null}
 
           {error ? (
             <div className="rounded-2xl bg-rose-500/12 border border-rose-500/30 px-3.5 py-2.5 text-xs font-medium text-rose-300">
@@ -248,7 +186,7 @@ export const AddLoanPage: React.FC<AddLoanPageProps> = ({ accounts, onSave, onBa
           <div className="glass-card rounded-3xl p-4 space-y-3.5">
             <div>
               <label className="block text-[11px] font-semibold tracking-wider text-slate-400 uppercase mb-1.5">
-                Loan Name / Lender
+                Loan Name / Lender (optional)
               </label>
               <input
                 type="text"
@@ -265,13 +203,14 @@ export const AddLoanPage: React.FC<AddLoanPageProps> = ({ accounts, onSave, onBa
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label className="block text-[11px] font-semibold tracking-wider text-slate-400 uppercase mb-1.5">
-                  Loan Amount ₹
+                  Loan Amount ₹ (optional)
                 </label>
                 <input
                   type="number"
                   inputMode="decimal"
                   step="0.01"
                   min="0"
+                  aria-label="Loan Amount"
                   value={loanAmount}
                   onChange={(e) => {
                     setLoanAmount(e.target.value);
@@ -282,19 +221,18 @@ export const AddLoanPage: React.FC<AddLoanPageProps> = ({ accounts, onSave, onBa
                 />
               </div>
 
-              {mode === 'new' ? (
-                <div>
+              <div>
                   <label className="block text-[11px] font-semibold tracking-wider text-slate-400 uppercase mb-1.5">
-                    Received Amount ₹
+                    Received Amount ₹ (optional)
                   </label>
                   <input
                     type="number"
                     inputMode="decimal"
                     step="0.01"
                     min="0"
+                    aria-label="Received Amount"
                     value={receivedAmount}
                     onChange={(e) => {
-                      setReceivedAmountTouched(true);
                       setReceivedAmount(e.target.value);
                       setError('');
                     }}
@@ -302,10 +240,8 @@ export const AddLoanPage: React.FC<AddLoanPageProps> = ({ accounts, onSave, onBa
                     className="w-full min-h-[46px] px-3.5 rounded-xl bg-[#0d151a] border border-emerald-400/20 text-sm font-bold text-emerald-300 tabular-nums placeholder:text-slate-600 focus:outline-none focus:border-emerald-400"
                   />
                 </div>
-              ) : null}
             </div>
 
-            {mode === 'new' ? (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-[11px] font-semibold tracking-wider text-slate-400 uppercase mb-1.5">
@@ -345,7 +281,6 @@ export const AddLoanPage: React.FC<AddLoanPageProps> = ({ accounts, onSave, onBa
                   </div>
                 ) : null}
               </div>
-            ) : null}
           </div>
 
           {/* EMI Schedule Inputs */}
@@ -360,6 +295,7 @@ export const AddLoanPage: React.FC<AddLoanPageProps> = ({ accounts, onSave, onBa
                   inputMode="decimal"
                   step="0.01"
                   min="0"
+                  aria-label="Monthly EMI"
                   value={monthlyEmi}
                   onChange={(e) => {
                     setMonthlyEmi(e.target.value);
@@ -379,12 +315,13 @@ export const AddLoanPage: React.FC<AddLoanPageProps> = ({ accounts, onSave, onBa
                   inputMode="numeric"
                   min="1"
                   max="120"
+                  aria-label="Total Remaining EMIs"
                   value={totalInstallments}
                   onChange={(e) => {
                     setTotalInstallments(e.target.value);
                     setError('');
                   }}
-                  placeholder="6"
+                  placeholder="1"
                   className="w-full min-h-[46px] px-3.5 rounded-xl bg-[#0d151a] border border-emerald-400/20 text-sm font-bold text-white tabular-nums placeholder:text-slate-600 focus:outline-none focus:border-emerald-400"
                 />
               </div>
@@ -433,7 +370,7 @@ export const AddLoanPage: React.FC<AddLoanPageProps> = ({ accounts, onSave, onBa
                   Interest &amp; fees
                 </p>
                 <p className="text-xs sm:text-sm font-bold text-amber-300 tabular-nums mt-0.5">
-                  {formatINR(interestAndFees)}
+                  {Number(loanAmount)>0 ? formatINR(interestAndFees) : "—"}
                 </p>
               </div>
               <div className="text-right">
@@ -553,6 +490,13 @@ export const AddLoanPage: React.FC<AddLoanPageProps> = ({ accounts, onSave, onBa
           </button>
         </div>
       </form>
+      {confirmation && <div className="premium-backdrop fixed inset-0 z-[100] flex items-center justify-center bg-black/65 p-4" onClick={()=>setConfirmation(null)}>
+        <section role="dialog" aria-modal="true" aria-labelledby="loan-confirm-title" className="glass-card w-full max-w-sm rounded-2xl p-5 space-y-4" onClick={e=>e.stopPropagation()}>
+          <h2 id="loan-confirm-title" className="text-lg font-bold text-white">Add running loan?</h2>
+          <p className="text-sm text-slate-400">Loan amount or received details are incomplete. Do you still want to add this loan using the EMI schedule entered? No received amount will be added to your balance.</p>
+          <div className="grid grid-cols-2 gap-2"><button type="button" className="min-h-11 rounded-xl border border-white/10 text-sm font-bold" onClick={()=>setConfirmation(null)}>Cancel</button><button type="button" className="min-h-11 rounded-xl bg-emerald-400 text-[#07110b] text-sm font-bold" onClick={()=>{const input=confirmation;setConfirmation(null);onSave(input);}}>Add anyway</button></div>
+        </section>
+      </div>}
     </div>
   );
 };

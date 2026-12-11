@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Check, Clock, Pencil, RotateCcw, Trash2, X } from 'lucide-react';
 import { LoanInstallment, LoanRecord } from '../types/finance';
-import { formatDisplayDate, formatINR } from '../utils/format';
+import { formatDisplayDate, formatINR, formatEmiCountdown } from '../utils/format';
 
 interface LoanScheduleDrawerProps {
   loan: LoanRecord | null;
@@ -42,7 +42,7 @@ export const LoanScheduleDrawer: React.FC<LoanScheduleDrawerProps> = ({
     .filter((i) => i.status === 'pending')
     .reduce((sum, i) => sum + i.amount, 0);
 
-  const nextDueInstallment = loan.installments.find((i) => i.status === 'pending');
+  const nextDueInstallment = loan.installments.filter(i=>i.status==='pending').sort((a,b)=>a.dueDate.localeCompare(b.dueDate)||a.index-b.index)[0];
 
   const startEditing = (inst: LoanInstallment) => {
     setEditingId(inst.id);
@@ -82,7 +82,7 @@ export const LoanScheduleDrawer: React.FC<LoanScheduleDrawerProps> = ({
                 <span>
                   Next Due:{' '}
                   <strong className="text-amber-300">
-                    {nextDueInstallment ? formatDisplayDate(nextDueInstallment.dueDate) : 'Completed'}
+                    {nextDueInstallment ? formatDisplayDate(nextDueInstallment.dueDate) + ' · ' + formatEmiCountdown(nextDueInstallment.dueDate) : 'Completed'}
                   </strong>
                 </span>
               </div>

@@ -3,6 +3,7 @@ import { CalendarDays, ChevronLeft, ChevronRight, Landmark, Plus } from 'lucide-
 import { LoanRecord } from '../types/finance';
 import {
   formatCompactChannel,
+  formatEmiCountdown,
   formatINR,
   formatMonthLabel,
   getCurrentMonthKey,
@@ -159,7 +160,7 @@ export const EmiManagerView: React.FC<EmiManagerViewProps> = ({
             onClick={onAddLoan}
             className="mt-4 min-h-[44px] px-5 rounded-xl bg-emerald-400 text-[#0b110e] text-xs font-bold inline-flex items-center justify-center"
           >
-            Add New / Existing Loan
+            Add Loan
           </button>
         </div>
       ) : (
@@ -226,7 +227,7 @@ export const EmiManagerView: React.FC<EmiManagerViewProps> = ({
                       </div>
                       <div className="mt-2 flex justify-end">
                         <span className={`rounded-full border px-2 py-0.5 text-[10px] font-bold ${urgency.className}`}>
-                          {urgency.label}
+                          {urgency.label} · {formatEmiCountdown(nextInstallment.dueDate)}
                         </span>
                       </div>
                     </div>

@@ -109,3 +109,12 @@ export function formatINR(amount: number, masked = false, showSign = false): str
 export function formatCompactChannel(parts: Array<string | undefined>): string {
   return parts.filter((p) => p && p.trim().length > 0).join(' • ');
 }
+
+// Calendar-day difference avoids DST and timezone shifts in EMI countdowns.
+export function formatEmiCountdown(dueDate: string, today = getTodayISO()): string {
+  const days = Math.round((Date.parse(dueDate + 'T00:00:00Z') - Date.parse(today + 'T00:00:00Z')) / 86400000);
+  if (!Number.isFinite(days)) return 'Date unavailable';
+  if (days === 0) return 'Due today';
+  if (days < 0) return `${Math.abs(days)} day${days===-1?'':'s'} overdue`;
+  return `Due in ${days} day${days===1?'':'s'}`;
+}

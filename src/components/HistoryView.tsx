@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, Search, X, Plus, CalendarDays } from 'lucide-react';
 import { CategoryItem, LoanRecord, Transaction } from '../types/finance';
-import { formatINR, formatMonthLabel, getCurrentMonthKey, getMonthKeyFromISO, shiftMonthKey } from '../utils/format';
+import { formatINR, formatDisplayDate, formatEmiCountdown, formatMonthLabel, getCurrentMonthKey, getMonthKeyFromISO, shiftMonthKey } from '../utils/format';
 import { TransactionCard } from './TransactionCard';
 
 interface HistoryViewProps {
@@ -11,11 +11,12 @@ interface HistoryViewProps {
   masked: boolean;
   onSelectTransaction: (tx: Transaction) => void;
   onAddEntry?: () => void;
+  onSelectLoan: (loanId:string)=>void;
 }
 
 type HistoryTypeFilter = 'all' | 'income' | 'expense' | 'loans';
 
-export const HistoryView: React.FC<HistoryViewProps> = ({ transactions, categories, loans, masked, onSelectTransaction, onAddEntry }) => {
+export const HistoryView: React.FC<HistoryViewProps> = ({ transactions, categories, loans, masked, onSelectTransaction, onAddEntry, onSelectLoan }) => {
   const [searchQuery, setSearchQuery] = useState('');
   const [typeFilter, setTypeFilter] = useState<HistoryTypeFilter>('all');
   const [selectedMonth, setSelectedMonth] = useState<string>(getCurrentMonthKey);
@@ -85,6 +86,7 @@ export const HistoryView: React.FC<HistoryViewProps> = ({ transactions, categori
 
   const changeMonth = (delta: number) => setSelectedMonth(month => shiftMonthKey(month, delta));
   const hasTransactions = monthTransactions.length > 0;
+  const trackedLoans = typeFilter==='loans' ? loans.filter(loan=>getMonthKeyFromISO(loan.createdAt)===selectedMonth && loan.name.toLowerCase().includes(searchQuery.trim().toLowerCase())) : [];
 
   return <div className="space-y-3">
     <div className="flex items-center justify-between gap-2 pt-1">
@@ -119,7 +121,15 @@ export const HistoryView: React.FC<HistoryViewProps> = ({ transactions, categori
       {([{ id: 'all', label: 'All' }, { id: 'income', label: 'Income' }, { id: 'expense', label: 'Expense' }, { id: 'loans', label: 'Loans' }] as const).map(item => <button key={item.id} type="button" onClick={() => setTypeFilter(item.id)} className={`min-h-10 shrink-0 rounded-full border px-4 text-xs font-bold ${typeFilter === item.id ? 'border-emerald-300/50 bg-emerald-400 text-[#07110b]' : 'border-white/10 bg-[#111b16] text-slate-300'}`}>{item.label}</button>)}
     </div>
 
-    {filtered.length === 0 ? <section className="rounded-2xl border border-white/[0.08] bg-[#111b16] px-5 py-9 text-center shadow-[inset_0_1px_0_rgba(255,255,255,.035)]">
+    {trackedLoans.length>0 && <section className="space-y-2" aria-label="Loan history"><h3 className="text-sm font-bold text-white">Loan history</h3>
+      {trackedLoans.map(loan=>{const next=loan.installments.filter(i=>i.status==='pending').sort((a,b)=>a.dueDate.localeCompare(b.dueDate)||a.index-b.index)[0];return <button type="button" key={loan.id} onClick={()=>onSelectLoan(loan.id)} className="glass-card w-full text-left rounded-2xl p-3 space-y-1">
+        <div className="flex justify-between gap-2"><strong className="text-sm text-white">{loan.name}</strong><ChevronRight size={18}/></div>
+        <p className="text-xs text-slate-400">{loan.mode==='existing'?'Running loan · Schedule only':'Loan received'} · {loan.installments.length} EMIs</p>
+        <p className="text-xs text-slate-400">Loan amount: {loan.loanAmount>0?formatINR(loan.loanAmount,masked):'Not provided'}</p>
+        <p className="text-xs font-semibold text-emerald-300">{next?formatDisplayDate(next.dueDate)+' · '+formatEmiCountdown(next.dueDate)+' · '+formatINR(next.amount,masked):'All EMIs completed'}</p>
+      </button>;})}
+    </section>}
+    {filtered.length === 0 && trackedLoans.length === 0 ? <section className="rounded-2xl border border-white/[0.08] bg-[#111b16] px-5 py-9 text-center shadow-[inset_0_1px_0_rgba(255,255,255,.035)]">
       <span className="mx-auto grid h-11 w-11 place-items-center rounded-full border border-emerald-400/20 bg-emerald-400/10 text-emerald-300"><CalendarDays className="h-5 w-5" /></span>
       <p className="mt-3 text-sm font-bold text-white">{hasTransactions ? 'No matching transactions' : `No transactions in ${formatMonthLabel(selectedMonth)}`}</p>
       <p className="mt-1 text-[11px] text-slate-500">{hasTransactions ? 'Try another filter or clear your search.' : 'Your entries for this month will appear here.'}</p>
