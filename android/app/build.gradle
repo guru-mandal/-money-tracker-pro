@@ -7,8 +7,8 @@ android {
         applicationId "com.mandal.moneytracker"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 1
-        versionName "1.0"
+        versionCode (System.getenv("MONEY_TRACKER_VERSION_CODE") ?: "2").toInteger()
+        versionName "1.0.1"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -30,6 +30,10 @@ android {
     }
 
     buildTypes {
+        debug {
+            // Keep CI/debug APKs separate from the installed production/legacy app.
+            applicationIdSuffix ".debug"
+        }
         release {
             if (releaseSigningEnabled) {
                 signingConfig signingConfigs.release

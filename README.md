@@ -49,6 +49,12 @@ The GitHub Actions workflow type-checks, runs finance unit tests, builds Debug/R
 - Browser preview stores backup credentials in browser local storage and is not equivalent to Android encrypted storage.
 - The Debug APK is for testing. To produce an installable signed Release APK, generate a release keystore locally with bash scripts/generate-release-keystore.sh, then add these repository Actions secrets: ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, and ANDROID_KEY_PASSWORD. Never commit or send the keystore/passwords in chat. Keep a secure offline copy of the keystore; losing it prevents signing future app updates with the same identity.
 
+## Installing the Debug APK after a package conflict
+
+CI Debug APKs now use `com.mandal.moneytracker.debug` and appear as **Money Tracker Debug**; release APKs retain `com.mandal.moneytracker`. The new Debug APK installs alongside the legacy app rather than replacing its data. If you already have records in the legacy app, export an Offline JSON Backup there and import it in the new app. Do not uninstall the legacy app before verifying the restore.
+
+CI reuses its debug signing key from an Actions cache and increments the APK version code on each workflow run. The cache is best-effort, scoped by branch and may be evicted; if the key changes, Android will not accept an in-place update. For reliable long-term Debug APK updates, configure the repository Actions secret `ANDROID_DEBUG_KEYSTORE_BASE64` once with a securely retained base64-encoded standard Android debug keystore (alias `androiddebugkey`, standard Android debug store/key password `android`). The secret overrides the cache and is not cached. If switching from a cached key, use the same key to preserve update compatibility. Never use a debug key for production releases.
+
 ## Backup
 
 Use **More → Cloud Backup** to enter a GitHub Personal Access Token (classic) with only the `gist` scope. The app creates an unlisted Secret Gist on first backup and stores its ID on the device. Use **Offline JSON Backup** to export or import a local file.
