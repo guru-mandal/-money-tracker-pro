@@ -34,6 +34,14 @@ try {
   await page.goto('http://money-tracker.test/');
   await page.getByRole('button',{name:'Total balance, tap to view credit card usage'}).waitFor();
   await page.locator('.balance-slide[data-active="true"] .lux-balance').waitFor();
+  const cashflow = page.getByRole('region',{name:'Cash flow'});
+  await cashflow.getByText('Money in',{exact:true}).waitFor();
+  await cashflow.getByText('Money out',{exact:true}).waitFor();
+  const monthLabel = await page.evaluate(()=>new Intl.DateTimeFormat('en-IN',{month:'long',year:'numeric'}).format(new Date()));
+  await cashflow.getByText(monthLabel,{exact:true}).waitFor();
+  if(await page.locator('.lux-chart, .lux-chart-caption, .lux-hidden-chart').count()) throw new Error('Old cash flow chart or note still exists');
+  if(await page.getByText('Where your money is',{exact:true}).count()) throw new Error('Removed assets section still exists');
+  if(!await cashflow.evaluate(el=>el.nextElementSibling?.querySelector('h2')?.textContent==='Recent Transactions')) throw new Error('Recent Transactions must directly follow cash flow');
   await page.screenshot({path:output+'/01-home.png',fullPage:true});
   const dialog=page.getByRole('dialog');
   const closeDetails=async()=>{await dialog.getByRole('button',{name:'Close card details'}).click();await dialog.waitFor({state:'hidden'});};
@@ -86,7 +94,7 @@ try {
   await page.getByRole('button',{name:'Previous card',exact:true}).click();
   await page.getByRole('button',{name:'Total balance, tap to view credit card usage'}).waitFor();
   await page.getByRole('button',{name:'Hide amounts'}).click();
-  await page.getByText('Cashflow chart hidden by privacy mode.').waitFor();
+  if (await cashflow.locator('strong').allTextContents().then(values=>values.some(value=>value!=='₹••••••'))) throw new Error('Cash flow amounts exposed in privacy mode');
   await page.getByRole('button',{name:'Show amounts'}).click();
   await page.getByRole('button',{name:'Income',exact:true}).click();
   await page.getByRole('heading',{name:'Add Income'}).waitFor();

@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowDownLeft, ArrowUpRight, CreditCard, Wallet, Plus, TrendingUp, ChevronRight, ChevronLeft, Landmark, Banknote, Layers3, CalendarClock, ShieldCheck, PieChart, ReceiptText, X } from 'lucide-react';
+import { ArrowDownLeft, ArrowUpRight, CreditCard, Wallet, Plus, ChevronRight, ChevronLeft, Landmark, Layers3, CalendarClock, ShieldCheck, PieChart, ReceiptText, X } from 'lucide-react';
 import { CategoryItem, FinanceAccount, LoanRecord, Transaction } from '../types/finance';
-import { formatINR, formatMonthLabel, getCurrentMonthKey, shiftMonthKey } from '../utils/format';
+import { formatINR, formatMonthLabel, getCurrentMonthKey } from '../utils/format';
 import { calculateMonthlyTotals } from '../utils/financeMath';
 import { TransactionCard } from './TransactionCard';
 
@@ -64,13 +64,9 @@ export const HomeView: React.FC<HomeViewProps> = ({
     const limit = card.creditLimit ?? 0;
     return { limit: summary.limit + limit, used: summary.used + used };
   }, { limit: 0, used: 0 }), [creditCards, accountBalances.creditCards]);
-  const [selectedMonth, setSelectedMonth] = useState(getCurrentMonthKey);
-  const months = useMemo(() => Array.from({ length: 4 }, (_, i) => {
-    const key = shiftMonthKey(getCurrentMonthKey(), i - 3);
-    return { key, ...calculateMonthlyTotals(transactions, key) };
-  }), [transactions]);
-  const month = months.find(item => item.key === selectedMonth) ?? months[months.length - 1];
-  const maxFlow = Math.max(1, ...months.flatMap(item => [item.credit, item.debit]));
+  const monthKey = getCurrentMonthKey();
+  const month = useMemo(() => calculateMonthlyTotals(transactions, monthKey), [transactions, monthKey]);
+  const monthLabel = new Intl.DateTimeFormat('en-IN', { month: 'long', year: 'numeric' }).format(new Date(monthKey + '-01T00:00:00'));
 
   const [detail, setDetail] = useState<{kind:'balance'|'usage'} | {kind:'history'; cardName:string} | null>(null);
   const detailDialog = useRef<HTMLDialogElement>(null);
@@ -192,22 +188,11 @@ export const HomeView: React.FC<HomeViewProps> = ({
       <section className="lux-quick-actions" aria-label="Quick actions">
         {([{label:'Income',Icon:ArrowDownLeft,action:onOpenIncome,tone:'income'},{label:'Expense',Icon:ArrowUpRight,action:onOpenExpense,tone:'expense'},{label:'Loan',Icon:Landmark,action:onOpenLoan,tone:'loan'},{label:'Accounts',Icon:Wallet,action:onOpenAccounts,tone:'accounts'}]).map(({label,Icon,action,tone})=><button key={label} type="button" onClick={action} className="lux-quick"><span className={`lux-quick-icon ${tone}`}><Icon size={23}/></span><span>{label}</span></button>)}
       </section>
-      <section className="lux-panel">
-        <div className="lux-section-heading"><div><p className="lux-kicker">ACTIVITY ANALYTICS</p><h3>Cash flow</h3></div><button type="button" onClick={onViewAllHistory} className="lux-icon-button" aria-label="View transaction history"><TrendingUp size={20}/></button></div>
-        <div className="lux-flow-stats">
+      <section className="lux-panel" aria-label="Cash flow">
+        <div className="lux-section-heading"><h3>Cash flow</h3><span className="text-xs font-medium text-slate-400">{monthLabel}</span></div>
+        <div className="lux-flow-stats" style={{marginBottom:0}}>
           <div><span><i className="lux-legend-dot income"/> Money in</span><strong>{formatINR(month.credit, masked)}</strong></div>
           <div><span><i className="lux-legend-dot expense"/> Money out</span><strong>{formatINR(month.debit, masked)}</strong></div>
-        </div>
-        {masked ? <p className="lux-hidden-chart">Cashflow chart hidden by privacy mode.</p> : <div className="lux-chart" aria-label="Monthly money in and money out">
-          {months.map(item => <button key={item.key} type="button" aria-pressed={item.key === month.key} aria-label={`${formatMonthLabel(item.key)}: money in ${formatINR(item.credit)}, money out ${formatINR(item.debit)}`} onClick={() => setSelectedMonth(item.key)} className={`lux-chart-month ${item.key === month.key ? 'selected' : ''}`}><div className="lux-chart-track"><span className="lux-chart-bar income" style={{height: `${item.credit / maxFlow * 100}%`}}/><span className="lux-chart-bar expense" style={{height: `${item.debit / maxFlow * 100}%`}}/></div><span>{formatMonthLabel(item.key).split(' ')[0]}</span></button>)}
-        </div>}
-        <p className="lux-chart-caption">{formatMonthLabel(month.key)} · Includes loan receipts; excludes credit card repayments.</p>
-      </section>
-
-      <section className="lux-panel">
-        <div className="lux-section-heading"><div><p className="lux-kicker">LIQUID ASSETS</p><h3>Where your money is</h3></div><button type="button" className="lux-text-action" onClick={onOpenAccounts}>Manage <ChevronRight size={15}/></button></div>
-        <div className="lux-assets">
-          {([{label:'Cash',Icon:Banknote,value:accountBalances.cashBalance},{label:'Banks',Icon:Landmark,value:Object.values(accountBalances.banks).reduce((a,b)=>a+b,0)},{label:'Wallets',Icon:Wallet,value:Object.values(accountBalances.wallets).reduce((a,b)=>a+b,0)}]).map(({label,Icon,value})=><div className="lux-asset-row" key={label}><span className="lux-asset-icon"><Icon size={19}/></span><span>{label}</span><strong>{formatINR(value,masked)}</strong></div>)}
         </div>
       </section>
 
